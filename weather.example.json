@@ -1,0 +1,33 @@
+{
+  "wifi": {
+    "ssid": "YourNetworkName",
+    "password": "your-wifi-password"
+  },
+  "location": {
+    "lat": 40.7128,
+    "lon": -74.0060,
+    "name": "Home"
+  },
+  "more_locations": [
+    { "name": "Tokyo", "lat": 35.6762, "lon": 139.6503 }
+  ],
+  "units": "imperial",
+  "refresh_minutes": 15,
+  "storm_refresh_minutes": 5,
+  "night": {
+    "start_hour": 22,
+    "end_hour": 6
+  },
+  "brightness": {
+    "min": 15,
+    "max": 100
+  },
+  "presence_mm": 1000,
+  "indoor_temp_offset_c": 0,
+  "nws_alerts": false,
+  "nws_contact": "your-website-or-email",
+  "alert_sound": false,
+  "clock_24h": false,
+  "icon_set": "classic",
+  "rotate180": false
+}

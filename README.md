@@ -1,0 +1,159 @@
+# WeatherScreen
+
+A small always-on weather display for the Freenove 4.0" ESP32 touch screen: current conditions, the
+next hours, the week ahead, storm warnings you can read across the kitchen, and a light and
+distance sensor so the screen dims with the room and wakes when someone walks up.
+
+| Today | Hourly | Week |
+|---|---|---|
+| ![Today](docs/images/daily.png) | ![Hourly](docs/images/hourly.png) | ![Week](docs/images/weekly.png) |
+
+| Sun | Settings | About |
+|---|---|---|
+| ![Sun](docs/images/sun.png) | ![Settings](docs/images/settings.png) | ![About](docs/images/about.png) |
+
+| Warning |
+|---|
+| ![Warning](docs/images/alert-warning.png) |
+
+*(Screenshots are renders from the host preview, `make screenshots`, running the same UI code as the
+firmware.)*
+
+## What it does
+
+- **Four views**, swipe or tap to move between them: today, the next eight hours, seven days, and
+  sunrise, sunset and daylight length for the week. The today view also shows the next sunrise or
+  sunset under the clock.
+- **Other places** (optional): tap the place name, marked with a small arrow, to look at the weather
+  somewhere else, such as a relative's town or a place you are travelling to. It goes back home after
+  five minutes untouched.
+- **Weather** from [Open-Meteo](https://open-meteo.com): no account or API key.
+- **Storm awareness.** When thunder, freezing rain or heavy snow is forecast within three hours it
+  checks every 5 minutes instead of every 15, and thunder shows an amber or red pill on every screen.
+- **National Weather Service warnings** (US, opt-in): tornado, severe thunderstorm (which includes
+  hail of an inch or more), flash flood, ice storm, blizzard and winter storm warnings, and the
+  matching watches (and flood watches), as a bar across the bottom. A warning keeps the screen on, even at night.
+- **Light and presence sensors** (optional): brightness follows the room, the screen sleeps at night
+  and when nobody is near, and a touch wakes it.
+- **Settings on the device:** units, icon style, alert sound, 12/24-hour clock, night hours, brightness limits,
+  touch recalibration. The gear is at the bottom right. **About** (from settings) shows diagnostics:
+  network, memory, SD card, uptime and why the board last started (handy for spotting a silent restart or a
+  weak USB supply), and how fresh the data is, plus the credits.
+- **Three icon sets** (classic, flat, outline), and you can add your own by copying a folder.
+- **Optional alert tone** through the board's speaker amplifier.
+
+## What you need
+
+- A **Freenove 4.0" ESP32 display** (ST7796, 480×320 landscape, resistive touch). It was developed on
+  the version sold for the NerdMiner (FNK0103S). Its SD slot, speaker amplifier and I2C and
+  analogue headers are all used.
+- An **SD card**: FAT32, 32 GB or less, from a reputable brand. Very cheap cards may not start up in
+  the SPI mode the board uses; a plain 2 GB card is plenty (the files total about 1 MB).
+- Optional: a **BH1750** light sensor, a **VL53L0X** distance sensor, an **SHT31** room temperature sensor, and a
+  small 8 Ω speaker.
+- A Linux computer with `cmake`, `g++`, `python3`, `curl` and [PlatformIO](https://platformio.org)
+  (`pipx install platformio`).
+
+### Wiring (everything optional)
+
+| Part | Where | Notes |
+|---|---|---|
+| BH1750 and VL53L0X | Header **P4**: pin 1 3V3, pin 2 SDA (IO32), pin 3 SCL (IO25), pin 4 GND | The board already has pull-ups. BH1750 at address 0x23 (ADDR low), VL53L0X at 0x29. |
+| SHT31 (optional room temperature and humidity) | Same P4 pins as above, in parallel | Address 0x44, or 0x45 with the ADDR pad bridged. Shows "Indoor 72°F  41%" under the sunrise/sunset line; mount it away from the board and screen, and trim it with `indoor_temp_offset_c`. |
+| Speaker | Across **JP1** (SP+ and SP−) | A bridge output: connect neither lead to ground. Enable with `"alert_sound": true`. |
+
+## Quick start
+
+```sh
+git clone https://github.com/milligan22963/WeatherDisplay.git && cd WeatherDisplay
+
+make tool                                   # builds the ws-config setup tool
+python3 tools/prepare-sd/prepare_sd.py --list      # shows the cards it would touch
+python3 tools/prepare-sd/prepare_sd.py --dry-run   # rehearses, changing nothing
+python3 tools/prepare-sd/prepare_sd.py             # formats the card you choose, copies the icons,
+                                                   # and walks you through weather.json
+
+make flash                                  # builds and uploads the firmware over USB
+```
+
+`prepare_sd.py` erases the card you pick, only after you type its device path, and refuses disks
+that look like part of your system. `ws-config` asks for your WiFi (the password twice), and finds your
+location from a ZIP code or town name, or by guessing from your internet connection if you allow it
+(approximate: a provider's network is often in another town).
+
+Put the card in the board and power it on. On the first boot it asks you to touch the corner
+arrows (the calibration is saved on the card). To redo it later, use **Settings → Recalibrate
+touch**, or hold a finger on the screen during the "Hold the screen now" prompt at boot.
+
+To do it by hand: format a card FAT32, copy `assets/icons/` to `icons/` on it, and put a
+`weather.json` at its root; start from [`weather.example.json`](weather.example.json). Every setting
+is listed in [docs/configuration.md](docs/configuration.md).
+
+## Using it
+
+- **Swipe** left or right, or **tap** (the left third goes back, anywhere else goes forward).
+- **Gear** (bottom right): settings. They are saved in `settings.json` on the card and applied on top
+  of `weather.json`, which the device never rewrites, so your WiFi password is never touched.
+- **Icon style:** each folder under `icons/` on the card is a set, and the settings window lists
+  whatever it finds. A set missing a file falls back to `classic` for that icon.
+- **Updating later:** put the card in your computer and run
+  `python3 tools/prepare-sd/prepare_sd.py --target /path/to/mounted/card`. It copies the icons
+  and keeps your `weather.json` and `settings.json`.
+
+## Building and testing
+
+```sh
+make test          # C++ unit tests, the setup tool's tests and the SD script's tests
+make preview       # renders every screen to build/preview/*.png and taps through the UI
+make screenshots   # the same, copied to docs/images/
+make fw            # firmware only;  make fw-debug adds a live sensor line to the serial log
+make monitor       # serial log at 115200
+```
+
+`make preview` needs ImageMagick (`convert`) and network access the first time (it fetches LVGL).
+`make fw-debug` / `make flash-debug` print distance, light and brightness once a second, which
+helps when wiring up the sensors.
+
+## How it is put together
+
+| Folder | What is in it |
+|---|---|
+| `core/` | Portable C++ with no Arduino headers: config, forecast parsing, backlight and presence rules, NWS alerts, location lookup. Built by both the firmware and the host tests. |
+| `ui/` | The LVGL screens. The firmware and the host preview run the same code. |
+| `firmware/` | ESP32 glue: SD, WiFi, fetching, sensors, display and touch drivers. |
+| `tools/` | `ws-config` (setup tool), `prepare-sd` (SD card script), `gen-icons` (draws the icon sets). |
+| `test/`, `docs/`, `assets/` | Tests and real-response fixtures; documentation; the icons. |
+
+Design notes worth knowing: the ESP32 on this board has no PSRAM, so only the visible screen is
+built, decoded icons are dropped before each network request (TLS needs a large block of heap),
+and the board restarts itself if repeated requests fail for lack of memory. Time comes from NTP;
+there is no timezone database, because each forecast carries its UTC offset.
+
+## Troubleshooting
+
+| You see | It means |
+|---|---|
+| "wrong password?" at the bottom left | The WiFi password in `weather.json` is wrong (a typo is the usual cause: `ws-config` now asks twice). |
+| "SSID not visible (2.4GHz?)" | The ESP32 has no 5 GHz radio, or the network is out of range. |
+| "Cannot read the SD card" | The card didn't start up. Re-seat it, then try another (reputable) card; the serial log says what happened. |
+| "Time server not answering" | WiFi is up but the time servers did not reply (common for a moment after a reboot). It retries every 10 seconds until the first forecast arrives. If it never clears, your network may block NTP (UDP port 123). |
+| "TLS: out of memory" | Rare; the board restarts itself after three in a row. Please report it with the serial log. |
+| "No data" boxes where icons should be | The card has no `icons/<set>/` folders: run `prepare_sd.py --target`. |
+| "no sensors" at the bottom left | No BH1750 or VL53L0X was found on boot (reset the board after fitting them). |
+
+## Status
+
+Developed and tried on one board. Tested on real hardware: the display and touch, WiFi and TLS
+fetching, the SD card preparation, the settings window, the icon sets, the places switch and the
+light, distance and room temperature sensors, the speaker, and a live National Weather Service
+flood watch. **Not yet tested on hardware** at the time of writing: a live National Weather Service
+warning (none was active during development; the parser is tested against real alert data). The Open-Meteo free API is for non-commercial use.
+
+## Credits and licence
+
+Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0); warnings from the US
+[National Weather Service](https://www.weather.gov). Built with LVGL, TFT_eSPI, ArduinoJson and
+others, listed with their licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The
+Freenove sample code was deliberately not used; this project is not affiliated with Freenove.
+
+The code and the icon artwork are released under the [MIT licence](LICENSE).

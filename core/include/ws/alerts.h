@@ -1,0 +1,97 @@
+#pragma once
+
+#include <ArduinoJson.h>
+
+#include <cctype>
+#include <cstddef>
+#include <string>
+#include <vector>
+
+#include "ws/config.h"
+
+namespace ws {
+
+// National Weather Service active alerts for the configured point (US only). One request to
+// api.weather.gov, streamed through a filter: a single real alert is 7-12 KB (long text plus
+// a polygon), far too much to buffer on a board with no PSRAM, and only two fields are used.
+
+enum class Severity { Unknown, Minor, Moderate, Severe, Extreme };
+
+struct Alert {
+    std::string event;      // "Severe Thunderstorm Warning"
+    Severity severity = Severity::Unknown;
+};
+
+// What the screens show: the most urgent alert worth interrupting for.
+struct AlertBanner {
+    bool active = false;
+    bool warning = false;   // warning (red) as opposed to watch (amber)
+    std::string text;       // "SEVERE THUNDERSTORM WARNING", "+1" appended when others are active
+
+    bool operator==(const AlertBanner& o) const {
+        return active == o.active && warning == o.warning && text == o.text;
+    }
+    bool operator!=(const AlertBanner& o) const { return !(*this == o); }
+};
+
+constexpr const char* kAlertsHost = "api.weather.gov";
+
+// Path and query for kAlertsHost.
+std::string buildAlertsQuery(const Config& c);
+
+// User-Agent for the request. The NWS asks clients to identify themselves, so the contact
+// string comes from the config rather than the source.
+std::string alertsUserAgent(const Config& c);
+
+// Higher is more urgent; 0 means not worth a banner (advisories, statements, long river
+// flood warnings, ...). Tornado and severe-thunderstorm warnings and watches (hail of an inch
+// or more is a severe-thunderstorm warning), flash floods, ice storm / blizzard / winter storm
+// warnings and the winter storm watch, and anything the NWS rates Extreme.
+int alertPriority(const Alert& a);
+
+AlertBanner pickBanner(const std::vector<Alert>& alerts);
+
+// Minutes until the next poll: faster while a storm is forecast or a banner is up.
+int alertRefreshMinutes(bool stormActive, bool bannerActive);
+
+// Parses an alerts response from anything ArduinoJson can read: a buffer, std::istream, or an
+// Arduino Stream (the firmware passes the HTTP stream so nothing is buffered). Only each
+// feature's event and severity are kept.
+template <typename Input>
+bool parseAlertsFrom(Input&& in, std::vector<Alert>& out, std::string& err) {
+    JsonDocument filter;
+    filter["features"][0]["properties"]["event"] = true;
+    filter["features"][0]["properties"]["severity"] = true;
+    filter["status"] = true;  // error bodies are {"title":..., "status":404, "detail":...}
+    filter["detail"] = true;
+
+    JsonDocument doc;
+    DeserializationError e = deserializeJson(doc, in, DeserializationOption::Filter(filter));
+    if (e) {
+        err = std::string("alerts are not valid JSON: ") + e.c_str();
+        return false;
+    }
+    if (!doc["features"].is<JsonArray>()) {
+        err = std::string("NWS: ") + (doc["detail"] | "unexpected response");
+        return false;
+    }
+
+    out.clear();
+    for (JsonObject p : doc["features"].as<JsonArray>()) {
+        JsonObject props = p["properties"];
+        Alert a;
+        a.event = props["event"] | "";
+        std::string s = props["severity"] | "";
+        a.severity = s == "Extreme" ? Severity::Extreme
+                   : s == "Severe" ? Severity::Severe
+                   : s == "Moderate" ? Severity::Moderate
+                   : s == "Minor" ? Severity::Minor
+                   : Severity::Unknown;
+        if (!a.event.empty()) out.push_back(a);
+    }
+    return true;
+}
+
+bool parseAlerts(const char* json, size_t len, std::vector<Alert>& out, std::string& err);
+
+}  // namespace ws

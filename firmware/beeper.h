@@ -91,6 +91,6 @@ inline constexpr Beeper::Step kWarningTone[] = {
     {880, 200}, {0, 60}, {1175, 200}, {0, 60}, {880, 200}, {0, 60}, {1175, 200},
 };
 
-// A short rising chirp at boot when sound is enabled, so a speaker can be checked without
-// waiting for a warning.
+// A short rising chirp when alert sound is switched on in the settings window, so a speaker can be
+// checked without waiting for a warning. (It no longer plays at boot.)
 inline constexpr Beeper::Step kReadyChirp[] = {{1568, 110}, {0, 40}, {2093, 150}};

@@ -179,7 +179,7 @@ Use the top-level `Makefile`: `make test`, `make tool` (release `ws-config` in
   invalid overlay is rejected whole and logged). It is written to `settings.tmp` and renamed. Also:
   a units change refetches the forecast (Open-Meteo returns the unit it is asked for; done from
   `loop()`, not inside the LVGL event); sliders save on release, not during the drag; min can't pass
-  max; turning sound on plays the boot chirp; the window closes itself after 30 s untouched, and
+  max; turning sound on plays a short chirp (not at boot any more, 2026-11-28); the window closes itself after 30 s untouched, and
   immediately when an NWS alert arrives; the alert bar stops short of the gear (`kAlertBarW`), so settings stay
   reachable while one is up (changed 2026-11-25: a Flood Watch lasts about a day). The bottom row layout constants are in `ws::layout` (ui.h) so the host preview's
   tap test uses the same numbers; `make preview` taps through every control.

@@ -112,6 +112,9 @@ namespace
 
     // Latest sensor readings; the sensors are polled without blocking so LVGL keeps its frame rate.
     int distanceMm = ws::kNoReading;
+#ifdef WS_DEBUG_SENSORS
+    uint32_t tofSamples = 0, tofTimeouts = 0, tofLastMs = 0; // distance sensor health, shown by the debug line
+#endif
     float lux = -1;
     uint32_t lastLuxMs = 0;
 
@@ -1026,6 +1029,12 @@ namespace
         {
             uint16_t mm = tof.readRangeContinuousMillimeters();
             distanceMm = tof.timeoutOccurred() ? ws::kNoReading : mm;
+#ifdef WS_DEBUG_SENSORS
+            tofSamples++;
+            tofLastMs = now;
+            if (tof.timeoutOccurred())
+                tofTimeouts++;
+#endif
         }
         if (haveLight && now - lastLuxMs >= kLuxPeriodMs)
         {
@@ -1038,6 +1047,13 @@ namespace
 
 void setup()
 {
+    // Silence the amplifier before anything else. The ESP32's default pull-down on IO4 can hold AUDIO_EN low
+    // (amplifier on) with a floating input until Beeper::begin() runs a few seconds later, which is audible.
+    pinMode(kPinAudioEnable, OUTPUT);
+    digitalWrite(kPinAudioEnable, HIGH); // amplifier off
+    pinMode(kPinAudioIn, OUTPUT);
+    digitalWrite(kPinAudioIn, LOW);
+
     Serial.begin(115200);
     delay(200);
     bootReason = esp_reset_reason();
@@ -1110,9 +1126,9 @@ void setup()
          indoorAddr ? "ok" : "not fitted", shtAt);
 
     logHeap("sensors");
+    // No chirp at boot: it was annoying on every power-up. The speaker is still checked by the chirp that plays
+    // when alert sound is switched on in the settings window.
     beeper.begin(kPinAudioIn, kPinAudioEnable, kToneLedcChannel);
-    if (cfg.alertSound)
-        beeper.play(kReadyChirp);
 
     initLvgl();
     logHeap("lvgl");
@@ -1184,9 +1200,13 @@ void loop()
     static uint32_t lastDebugMs = 0;
     if (now - lastDebugMs >= 1000)
     {
+        static uint32_t lastSamples = 0;
+        uint32_t perSecond = tofSamples - lastSamples; // a healthy continuous-mode sensor gives about 10
+        lastSamples = tofSamples;
         lastDebugMs = now;
-        logf("sensors: distance %d mm, lux %.1f -> screen %s, %d%%\n", distanceMm, lux,
-                      d.screenOn ? "on" : "off", d.brightness);
+        logf("sensors: distance %d mm (%u new/s, %u timeouts total, last new %u ms ago), lux %.1f -> screen %s, %d%%\n",
+             distanceMm, (unsigned)perSecond, (unsigned)tofTimeouts, (unsigned)(now - tofLastMs), lux,
+             d.screenOn ? "on" : "off", d.brightness);
     }
 #endif
     if (d.screenOn != lastScreenOn || d.brightness != lastBrightness)

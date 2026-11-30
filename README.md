@@ -43,12 +43,10 @@ firmware.)*
   network, memory, SD card, uptime and why the board last started (handy for spotting a silent restart or a
   weak USB supply), and how fresh the data is, plus the credits.
 - **Three icon sets** (classic, flat, outline), and you can add your own by copying a folder.
-- **Battery backup** (optional): the board has a LiPo charger and connector (JP2: pin 1 +, pin 2 −; no
-  protection circuit and no reverse-polarity protection, so use a cell with its own protection board and
-  check the polarity with a meter). The battery voltage is read every 30 s and shown on **About** with an
-  estimate of the charge and whether it is charging or discharging (judged from the trend over a few
-  minutes, since nothing on the board says whether USB is present). A discharging cell below 3.75 V shows
-  "Low battery" in the status line.
+- **Battery backup** (optional): the board has a LiPo charger and connector. The battery voltage is read
+  every 30 s and shown on **About**, with an estimate of the charge and whether the cell is charging or
+  discharging; a discharging cell below 3.75 V shows "Low battery". **Read [Battery backup](#battery-backup-read-this-first)
+  before connecting one.**
 - **Optional alert tone** through the board's speaker amplifier: a warning (the red bar) beeps, a watch
   does not, and nothing beeps during your night hours (the screen still lights up). Switching alert sound on in the settings plays a short chirp so you can check the speaker;
   nothing plays at boot.
@@ -60,8 +58,8 @@ firmware.)*
   used.
 - An **SD card**: FAT32, 32 GB or less, from a reputable brand. Very cheap cards may not start up in
   the SPI mode the board uses; a plain 2 GB card is plenty (the files total about 1 MB).
-- Optional: a **BH1750** light sensor, a **VL53L0X** distance sensor, an **SHT31** room temperature sensor, and a
-  small 8 Ω speaker.
+- Optional: a **BH1750** light sensor, a **VL53L0X** distance sensor, an **SHT31** room temperature sensor, a
+  small 8 Ω speaker, and a single-cell 3.7 V **LiPo battery with its own protection board** (see below).
 - A Linux computer with `cmake`, `g++`, `python3`, `curl` and [PlatformIO](https://platformio.org)
   (`pipx install platformio`).
 
@@ -72,6 +70,38 @@ firmware.)*
 | BH1750 and VL53L0X | Header **P4**: pin 1 3V3, pin 2 SDA (IO32), pin 3 SCL (IO25), pin 4 GND | The board already has pull-ups. BH1750 at address 0x23 (ADDR low), VL53L0X at 0x29. |
 | SHT31 (optional room temperature and humidity) | Same P4 pins as above, in parallel | Address 0x44, or 0x45 with the ADDR pad bridged. Shows "Indoor 72°F  41%" under the sunrise/sunset line; mount it away from the board and screen, and trim it with `indoor_temp_offset_c`. |
 | Speaker | Across **JP1** (SP+ and SP−) | A bridge output: connect neither lead to ground. Enable with `"alert_sound": true`. |
+| Battery | Connector **JP2**: pin 1 **+**, pin 2 **−** | Single-cell LiPo only. No reverse-polarity protection: see the next section. |
+
+### Battery backup: read this first
+
+A battery lets the display ride out a short power cut. It also adds a fire risk that the rest of this
+project does not have, so please read this before you connect one. The software is not a safety device,
+and, as the [licence](LICENSE) says, it comes without any warranty.
+
+- **Check the polarity with a meter before the first connection.** On the board, JP2 pin 1 is the
+  positive terminal and pin 2 is ground. There is **no reverse-polarity protection**. Cells and their
+  plugs from different makers use the same connector with opposite wiring, so never trust the wire
+  colours or assume a plug fits correctly because it fits physically.
+- **Use a single-cell 3.7 V lithium-polymer or lithium-ion cell that has its own protection board** (the
+  small circuit at the end of the cell where the wires leave). As far as the board's schematic shows,
+  the board only charges the cell: it does not guard against over-discharge, over-current or a short
+  circuit. Do not use a bare cell.
+- **The charger is built for 4.2 V cells.** Do not use LiFePO4 or any other chemistry.
+- **Capacity:** the charger delivers about 300 mA, so a cell of about 600 mAh or more is comfortable.
+  The author plans to use a 2000 mAh cell, which should run the display for a few hours on battery,
+  less with the screen lit and WiFi busy. That is an estimate, not a measurement.
+- **Heat is the enemy.** Lithium cells should not be charged above about 45 °C or kept above about
+  60 °C, and they age much faster when warm. The board sits on USB power with the cell held at full
+  charge, so the cell is always a little warm in a closed case. See [Building a case](#building-a-case)
+  for what to do about it.
+- **Check the cell now and then.** If the pouch swells, gets hot to the touch, smells, or is
+  damaged, disconnect it and replace it. Do not squeeze, pierce or bend the cell, and do not glue it
+  hard against anything. Dispose of old cells at a battery recycling point, not in the bin.
+- **The readings are estimates.** The charge percentage is guessed from the voltage and will be off,
+  especially under load. Whether the cell is charging or discharging is judged from the trend over about
+  five minutes, because nothing on the board says whether USB is present. With no cell fitted the display
+  shows about 4.2 V and "full". The board is expected to shut down when the cell is nearly flat, at roughly 3.7 V (the regulator's
+  limit; not yet measured).
 
 ## Quick start
 
@@ -110,6 +140,29 @@ is listed in [docs/configuration.md](docs/configuration.md).
 - **Updating later:** put the card in your computer and run
   `python3 tools/prepare-sd/prepare_sd.py --target /path/to/mounted/card`. It copies the icons
   and keeps your `weather.json` and `settings.json`.
+
+## Building a case
+
+The author's case is 3D-printed, and its STL files will be added to this repository once the design is
+finished and tested. If you design your own, these points are worth following:
+
+- **Heat comes from inside.** The ESP32, the backlight and the battery charger all warm the case. Leave
+  vents low and high on the back so warm air can rise out and cooler air can come in (slots about 2 mm
+  wide keep fingers out). A sealed box will run noticeably warm.
+- **Keep the battery cool and free.** Mount the cell away from the display board, the charger and the
+  regulator, with a few millimetres of air or an insulating sheet between them. Hold it in a tray or
+  with foam tape and leave room for a slight swell: do not squeeze it. Keep it where you can see it
+  and replace it.
+- **Choose a filament that tolerates warmth.** PLA softens at about 55–60 °C, so PETG, ASA or ABS is
+  safer for a case that holds a warm cell and a charger.
+- **Sensor windows:** the VL53L0X distance sensor sees a cone of about 25°, so give it a window larger
+  than the chip, keep wires and the case lip out of the cone, and preferably leave it as an open hole
+  (a cover can reflect the beam and read as a constant short distance). The BH1750 light sensor needs
+  a small opening, and an opaque wall between it and the screen so the backlight cannot leak into it.
+  An SHT31 mounted inside reads the air in the case, not the room: put it low near an intake vent,
+  away from the boards and the cell, and trim the reading with `indoor_temp_offset_c`.
+- **Speaker and access:** leave an open grille in front of the speaker, and keep the USB port and the SD
+  card reachable with the case closed.
 
 ## Building and testing
 

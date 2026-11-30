@@ -143,6 +143,19 @@ Use the top-level `Makefile`: `make test`, `make tool` (release `ws-config` in
   clear `addHeader` headers, so the helper re-adds the alerts `Accept` header. WiFi power save is also off
   (`WiFi.setSleep(false)`): board ping latency went from 126 ms average to 29 ms. Untested until a real connect
   failure happens on the board.
+- **Battery monitor** (2026-11-30, `core/src/battery.cpp`, `pollBattery` in firmware/main.cpp): BAT_ADC is IO34,
+  the midpoint of a 100 k / 100 k divider on BAT+ (display board schematic), so the cell voltage is twice the pin's
+  millivolts. 16 reads are averaged every 30 s; the log gets a `battery:` line every 5 minutes and when the low
+  flag flips, About shows `Battery  3.91 V, about 45%, discharging`, and "Low battery" replaces the status
+  line when discharging below 3.75 V (the board browns out soon after: the ME6217 regulator needs about 3.7 V).
+  The percentage comes from the voltage alone (a typical 1S LiPo curve; it sags under load). Charging /
+  discharging is a *trend* over about 5 minutes (median of three samples against median of three; 10 mV
+  threshold), because the board has no signal for "USB present" and a full cell on USB reads the same as a
+  fresh one on battery. With no cell fitted the charger holds the pin near 4.2 V, which reads as "full". Hardware
+  facts: connector JP2 pin 1 = BAT+, pin 2 = GND, no reverse-polarity or cell protection, TP4054 charger at about
+  300 mA, Q3 back-feeds VCC5V from the cell when USB is absent. An instant "on battery" signal would need the
+  USB-side +5V net (it is on P2 pin 1 through a P-FET, 0 V when USB is absent) through a divider (for example
+  18 k over 33 k, about 3.2 V) to the second JP3 input, IO39; not built. Untested on a real cell so far.
 - **Heap probe** (2026-11-30, `probeHeap`): the largest free block sometimes drops by exactly 32,768 bytes
   (110,580 to 77,812) or 36,864 (to 73,716) during the first forecast fetch of a boot, with no failure and the
   free heap unchanged. **Cause, found with the probe (2026-11-30):** `parseForecast` ran inside `fetchForecast` while

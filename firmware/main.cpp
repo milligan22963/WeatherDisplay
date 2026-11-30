@@ -27,6 +27,7 @@
 #include "pins.h"
 #include "beeper.h"
 #include "ws/alerts.h"
+#include "ws/battery.h"
 #include "ws/config.h"
 #include "ws/diagnostics.h"
 #include "ws/indoor.h"
@@ -48,6 +49,8 @@ namespace
     // On this network about a quarter of new internet connections lose their first packet, and lwIP waits
     // about 3 s before resending it, so the stock 5 s connect timeout let one more loss fail the whole attempt.
     constexpr int32_t kConnectTimeoutMs = 12000;
+    constexpr uint32_t kBatteryPeriodMs = 30000; // one voltage sample (an average of many ADC reads) this often
+    constexpr int kBatteryLogEvery = 10;         // log it every Nth sample, so every 5 minutes
     constexpr uint32_t kIndoorPeriodMs = 10000; // room temperature changes slowly; also keeps the sensor's own heating negligible
     constexpr uint32_t kIndoorConvertMs = 20;   // single-shot, high repeatability takes up to 15 ms
     constexpr int kIndoorMaxFailures = 3;       // this many bad reads in a row blank the line
@@ -122,6 +125,12 @@ namespace
 
     // Optional SHT31 room sensor. Single-shot: send the command, read the six bytes ~20 ms later,
     // so nothing waits. Address 0x44, or 0x45 with the ADDR pad bridged; 0 = not fitted.
+    // Battery voltage from the board's BAT_ADC divider (IO34), sampled every kBatteryPeriodMs.
+    ws::BatteryMonitor battery;
+    uint32_t lastBatteryMs = 0;
+    int batterySamples = 0;
+    bool batteryWasLow = false;
+
     // Heap diagnosis: the largest free block at the start of the fetch, to spot it shrinking during one.
     size_t fetchStartLargest = 0;
     bool heapDumped = false;
@@ -416,6 +425,7 @@ namespace
         {
             lines.push_back("Forecast  not received yet");
         }
+        lines.push_back("Battery  " + battery.describe());
         if (!cfg.nwsAlerts)
             lines.push_back("NWS alerts  off");
         else if (lastAlertOkMs != 0)
@@ -764,6 +774,9 @@ namespace
         return true;
     }
 
+    // What the status line shows when nothing is wrong with the data: a low battery, else a missing sensor.
+    std::string normalStatus();
+
     std::string sensorWarning()
     {
         if (!haveLight && !haveTof)
@@ -773,6 +786,13 @@ namespace
         if (!haveTof)
             return "no distance sensor";
         return "";
+    }
+
+    std::string normalStatus()
+    {
+        if (battery.low())
+            return "Low battery";
+        return sensorWarning();
     }
 
     void goHome(uint32_t now)
@@ -791,7 +811,7 @@ namespace
         ui.setPlace(ws::locationName(cfg, 0), ws::locationCount(cfg) > 1);
         ui.setAlert(banner);
         ui.showForecast(forecast, time(nullptr));
-        ui.setStatus(sensorWarning());
+        ui.setStatus(normalStatus());
     }
 
     // Warnings are home's: they are fetched for home only. While looking elsewhere they are hidden
@@ -894,6 +914,28 @@ namespace
         logf("heapprobe end\n");
     }
 
+    // Takes one battery reading when it is due. BAT_ADC is the midpoint of a 100 k / 100 k divider on the cell,
+    // so the cell voltage is twice what the pin sees; 16 reads smooth the ESP32 ADC's noise.
+    void pollBattery(uint32_t now)
+    {
+        if (batterySamples != 0 && now - lastBatteryMs < kBatteryPeriodMs)
+            return;
+        lastBatteryMs = now;
+        uint32_t sum = 0;
+        for (int i = 0; i < 16; i++)
+            sum += analogReadMilliVolts(kPinBatteryAdc);
+        battery.add((int)(sum / 16) * 2);
+        if (batterySamples++ % kBatteryLogEvery == 0)
+            logf("battery: %s\n", battery.describe().c_str());
+        if (battery.low() != batteryWasLow)
+        {
+            batteryWasLow = battery.low();
+            logf("battery: %s\n", batteryWasLow ? "LOW, the board will shut down soon" : "no longer low");
+            if (haveForecast)
+                ui.setStatus(normalStatus());
+        }
+    }
+
     void refreshForecast(uint32_t now)
     {
         std::string err;
@@ -919,7 +961,7 @@ namespace
             }
             ui.setPlace(ws::locationName(cfg, viewIndex), ws::locationCount(cfg) > 1);
             logf("next refresh in %d min%s\n", waitMin, ws::hazardousWeatherSoon(forecast) ? " (storm cadence)" : "");
-            ui.setStatus(sensorWarning());
+            ui.setStatus(normalStatus());
             logHeap("before-show");
             if (!heapDumped && fetchStartLargest > ESP.getMaxAllocHeap() + 10000)
             {
@@ -1162,6 +1204,7 @@ void setup()
     logf("reset reason: %s\n", resetReasonText(bootReason));
 
     tft.init();
+    analogSetPinAttenuation(kPinBatteryAdc, ADC_11db); // full 0-3.1 V range: the pin sees at most about 2.1 V
     ledcSetup(kBacklightLedcChannel, 5000, 8);
     ledcAttachPin(kPinBacklight, kBacklightLedcChannel);
     setBacklight(60);
@@ -1287,6 +1330,7 @@ void loop()
     beeper.update(now);
 
     pollSensors(now);
+    pollBattery(now);
 
     // A key typed in the serial monitor: 'h' probes the heap, to compare a healthy boot with a bad one.
     while (Serial.available())

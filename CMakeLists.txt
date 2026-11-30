@@ -11,6 +11,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra")
 
 add_library(wscore STATIC
     core/src/alerts.cpp
+    core/src/battery.cpp
     core/src/config.cpp
     core/src/diagnostics.cpp
     core/src/geocode.cpp
@@ -24,7 +25,7 @@ add_executable(ws-config tools/ws-config/main.cpp)
 target_link_libraries(ws-config wscore)
 
 enable_testing()
-foreach(t config weather power alerts settings geocode diagnostics indoor)
+foreach(t config weather power alerts settings geocode diagnostics indoor battery)
     add_executable(${t}_test test/${t}_test.cpp)
     target_link_libraries(${t}_test wscore)
     target_compile_definitions(${t}_test PRIVATE FIXTURE_DIR="${CMAKE_SOURCE_DIR}/test/fixtures" REPO_DIR="${CMAKE_SOURCE_DIR}")

@@ -297,6 +297,7 @@ int main(int argc, char** argv) {
                                         "SD card  SDHC, 1920 MB",
                                         "up 1d 03h, last start: power-on",
                                         "Forecast  updated 6 min ago, next in 9 min",
+                                        "Battery  3.91 V, about 45%, discharging",
                                         "NWS alerts  checked 2 min ago"};
     };
     ui.setSettingsHooks(hooks);

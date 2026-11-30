@@ -43,6 +43,12 @@ firmware.)*
   network, memory, SD card, uptime and why the board last started (handy for spotting a silent restart or a
   weak USB supply), and how fresh the data is, plus the credits.
 - **Three icon sets** (classic, flat, outline), and you can add your own by copying a folder.
+- **Battery backup** (optional): the board has a LiPo charger and connector (JP2: pin 1 +, pin 2 −; no
+  protection circuit and no reverse-polarity protection, so use a cell with its own protection board and
+  check the polarity with a meter). The battery voltage is read every 30 s and shown on **About** with an
+  estimate of the charge and whether it is charging or discharging (judged from the trend over a few
+  minutes, since nothing on the board says whether USB is present). A discharging cell below 3.75 V shows
+  "Low battery" in the status line.
 - **Optional alert tone** through the board's speaker amplifier: a warning (the red bar) beeps, a watch
   does not, and nothing beeps during your night hours (the screen still lights up). Switching alert sound on in the settings plays a short chirp so you can check the speaker;
   nothing plays at boot.

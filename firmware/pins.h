@@ -21,4 +21,11 @@ constexpr int kPinAudioIn = 26;
 constexpr int kPinAudioEnable = 4;
 constexpr int kToneLedcChannel = 2;
 
+// Battery (read from the schematic, 2026-11-30): connector JP2 pin 1 = BAT+, pin 2 = GND, with no reverse-polarity
+// protection. A TP4054 linear charger (PROG 3.3 k, roughly 300 mA) feeds BAT from the 5 V rail, and a P-FET (Q3)
+// lets the cell back-feed VCC5V when USB is absent. There is no cell protection circuit on the board, so the cell
+// must carry its own. BAT_ADC is IO34 (input-only, ADC1, fine with WiFi on), the midpoint of a 100 k / 100 k
+// divider on BAT+, so it reads half the battery voltage; the firmware samples it every 30 s (pollBattery).
+constexpr int kPinBatteryAdc = 34;
+
 constexpr int kBacklightLedcChannel = 0;

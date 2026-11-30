@@ -47,7 +47,7 @@ constexpr int kSliderX = 230, kSliderW = 156;
 constexpr int kDoneX = kScreenW - 106, kDoneY = 6, kDoneW = 90, kDoneH = 36;
 constexpr int kRecalX = 16, kRecalW = 200;
 constexpr int kAboutW = 96, kAboutX = kScreenW - 16 - kAboutW;  // beside the recalibrate button, same row
-constexpr int kAboutLines = 7;                                  // diagnostics lines the About screen shows
+constexpr int kAboutLines = 8;                                  // diagnostics lines the About screen shows
 }  // namespace layout
 
 // The daily / hourly / weekly screens. Knows nothing about the display driver or sensors:

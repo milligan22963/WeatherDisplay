@@ -116,6 +116,10 @@ make monitor       # serial log at 115200
 make monitor-log   # the same, and saved to build/logs/ (latest.log points at the newest) for later reading
 ```
 
+In the serial monitor, typing `h` prints a short map of the free pieces of the heap, and the board prints
+the same once by itself if the largest free block shrinks by more than 10 KB during the first forecast fetch;
+this is how the heap fragmentation described in `CLAUDE.md` is being investigated.
+
 `make preview` needs ImageMagick (`convert`) and network access the first time (it fetches LVGL).
 `make fw-debug` / `make flash-debug` print distance, light and brightness once a second, with how
 many distance readings arrived and whether any timed out, which helps when wiring up the sensors.

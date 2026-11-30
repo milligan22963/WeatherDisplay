@@ -143,6 +143,20 @@ Use the top-level `Makefile`: `make test`, `make tool` (release `ws-config` in
   clear `addHeader` headers, so the helper re-adds the alerts `Accept` header. WiFi power save is also off
   (`WiFi.setSleep(false)`): board ping latency went from 126 ms average to 29 ms. Untested until a real connect
   failure happens on the board.
+- **Heap probe** (2026-11-30, `probeHeap`): the largest free block sometimes drops by exactly 32,768 bytes
+  (110,580 to 77,812) or 36,864 (to 73,716) during the first forecast fetch of a boot, with no failure and the
+  free heap unchanged. **Cause, found with the probe (2026-11-30):** `parseForecast` ran inside `fetchForecast` while
+  the TLS client (two 16 KB buffers) was still alive; on a boot's first fetch the forecast's arrays (the 24-entry hourly
+  array was identified from its bytes) are allocated fresh then and landed just above the buffers, so when the
+  client was destroyed the 32,756-byte hole under them could not rejoin the big free block. `fetchForecast` now does
+  the network part in its own scope so the buffers are freed before parsing (confirmed 2026-11-30: 10 resets in a row,
+  including ones with NTP retries, a 40 s WiFi join and 9.9 s fetches, all kept the largest block at 110,580). The firmware logs a `heapprobe` once per boot when
+  the largest block shrinks by more than 10 KB during the fetch, and on demand when `h` is typed in the serial
+  monitor: it takes the largest free block, then the next largest and so on (up to five, over 2 KB), notes their
+  addresses, frees them all at once, and prints each free piece plus the first 64 bytes of whatever is pinned
+  between two of them. **Do not use `heap_caps_dump()`**: it holds the heap locked while it prints, the interrupt
+  watchdog fires after about 127 of the ~1,100 lines, and the board reboot-looped (reset reason `watchdog`, a
+  `Guru Meditation Error ... Interrupt wdt timeout on CPU1` in the log) until the dump was replaced.
 - **Blocking fetch:** WiFi/NTP/HTTPS run on the main loop, so the UI freezes for the seconds a
   refresh takes. Move to a task if that shows up on hardware.
 - **Board pins** (read from the schematic, not assumed): I2C is header P4 (pin 1 3V3, 2 SDA = IO32,

@@ -14,10 +14,12 @@
 #include <Wire.h>
 #include <lvgl.h>
 
+#include <esp_heap_caps.h>
 #include <esp_system.h>
 
 #include <algorithm>
 #include <cstdarg>
+#include <cstring>
 #include <ctime>
 #include <string>
 #include <vector>
@@ -120,6 +122,10 @@ namespace
 
     // Optional SHT31 room sensor. Single-shot: send the command, read the six bytes ~20 ms later,
     // so nothing waits. Address 0x44, or 0x45 with the ADDR pad bridged; 0 = not fitted.
+    // Heap diagnosis: the largest free block at the start of the fetch, to spot it shrinking during one.
+    size_t fetchStartLargest = 0;
+    bool heapDumped = false;
+
     uint8_t indoorAddr = 0;
     bool indoorPending = false;
     uint32_t indoorSentMs = 0;
@@ -712,31 +718,41 @@ namespace
         uint32_t fetchStart = millis();
         logf("fetch: %s, heap free %u, largest block %u, rssi %d dBm\n", ws::locationName(cfg, viewIndex).c_str(),
              (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap(), (int)WiFi.RSSI());
+        fetchStartLargest = ESP.getMaxAllocHeap();
 
-        WiFiClientSecure client;
-        client.setCACert(kRootCa);
-        HTTPClient http;
-        http.setTimeout(15000);
-        String url = String("https://") + kApiHost + ws::buildForecastQuery(ws::atLocation(cfg, viewIndex)).c_str();
-        if (!http.begin(client, url))
+        // The network part runs in its own scope so the TLS client, with its two 16 KB buffers, is gone before the
+        // forecast is parsed. Parsing allocates the forecast's long-lived arrays on a boot's first fetch; made while
+        // the buffers were still held they landed just above them, and when the buffers were freed the 32 KB hole
+        // under them could no longer rejoin the big free block (largest block 110,580 -> 77,812; found with the
+        // heap probe, 2026-11-30).
+        String body;
+        int code;
         {
-            err = "http begin failed";
-            return false;
-        }
-        int code = getWithRetry(http, client, url, "fetch");
-        String body = code > 0 ? http.getString() : String();
-        http.end();
-        if (code <= 0)
-        {
-            char tlsError[100] = "";
-            int tlsCode = client.lastError(tlsError, sizeof(tlsError));
-            logf("fetch failed after %u ms: http %d, tls error %d \"%s\", heap free %u, largest block %u, rssi %d dBm\n",
-                          (unsigned)(millis() - fetchStart), code, tlsCode, tlsError, (unsigned)ESP.getFreeHeap(),
-                          (unsigned)ESP.getMaxAllocHeap(), (int)WiFi.RSSI());
-            lastFailureWasMemory = tlsCode == kTlsAllocFailed;
-            err = tlsCode == kTlsAllocFailed ? std::string("TLS: out of memory")
-                                             : std::string("HTTP error ") + HTTPClient::errorToString(code).c_str();
-            return false;
+            WiFiClientSecure client;
+            client.setCACert(kRootCa);
+            HTTPClient http;
+            http.setTimeout(15000);
+            String url = String("https://") + kApiHost + ws::buildForecastQuery(ws::atLocation(cfg, viewIndex)).c_str();
+            if (!http.begin(client, url))
+            {
+                err = "http begin failed";
+                return false;
+            }
+            code = getWithRetry(http, client, url, "fetch");
+            body = code > 0 ? http.getString() : String();
+            http.end();
+            if (code <= 0)
+            {
+                char tlsError[100] = "";
+                int tlsCode = client.lastError(tlsError, sizeof(tlsError));
+                logf("fetch failed after %u ms: http %d, tls error %d \"%s\", heap free %u, largest block %u, rssi %d dBm\n",
+                     (unsigned)(millis() - fetchStart), code, tlsCode, tlsError, (unsigned)ESP.getFreeHeap(),
+                     (unsigned)ESP.getMaxAllocHeap(), (int)WiFi.RSSI());
+                lastFailureWasMemory = tlsCode == kTlsAllocFailed;
+                err = tlsCode == kTlsAllocFailed ? std::string("TLS: out of memory")
+                                                 : std::string("HTTP error ") + HTTPClient::errorToString(code).c_str();
+                return false;
+            }
         }
         logf("fetch ok in %u ms\n", (unsigned)(millis() - fetchStart));
         if (!ws::parseForecast(body.c_str(), body.length(), forecast, err))
@@ -800,6 +816,84 @@ namespace
                       (unsigned)ESP.getMaxAllocHeap());
     }
 
+    // Find where the free pieces of the heap are, without walking it: take the largest free block, then the next
+    // largest, and so on, note where each one is, copy the bytes of whatever sits between the biggest piece and the
+    // piece below it (the thing that splits the region), and give everything back at once. The copy is made while the
+    // pieces are still held: freeing them merges them with free neighbours and overwrites the block headers there.
+    // heap_caps_dump() would list every block, but it keeps the heap locked while it prints, and the interrupt
+    // watchdog resets the board long before the 1,100 lines are out (it did, in a reboot loop, 2026-11-30).
+    void probeHeap(const char *why)
+    {
+        constexpr int kSpans = 5;
+        constexpr size_t kLead = 8, kMaxCopy = 1536; // bytes before the gap (the first block header) and the most copied
+        struct Span
+        {
+            uintptr_t addr;
+            size_t size;
+        };
+        Span spans[kSpans];
+        void *held[kSpans];
+        uint8_t copy[kLead + kMaxCopy];
+        size_t copied = 0;
+        uintptr_t copyFrom = 0;
+        size_t gapSize = 0;
+        int n = 0;
+        for (; n < kSpans; n++)
+        {
+            size_t sz = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+            if (sz < 2048)
+                break;
+            held[n] = heap_caps_malloc(sz, MALLOC_CAP_8BIT);
+            if (!held[n])
+                break;
+            spans[n] = {(uintptr_t)held[n], sz};
+        }
+        for (int i = 1; i < n; i++) // order by address
+            for (int j = i; j > 0 && spans[j].addr < spans[j - 1].addr; j--)
+                std::swap(spans[j], spans[j - 1]);
+        int big = 0; // the biggest piece, and the gap just below it
+        for (int i = 1; i < n; i++)
+            if (spans[i].size > spans[big].size)
+                big = i;
+        if (big > 0)
+        {
+            uintptr_t from = spans[big - 1].addr + spans[big - 1].size;
+            if (spans[big].addr > from)
+            {
+                gapSize = spans[big].addr - from;
+                copyFrom = from - kLead;
+                copied = kLead + std::min(gapSize, kMaxCopy);
+                memcpy(copy, (const void *)copyFrom, copied);
+            }
+        }
+        for (int i = 0; i < n; i++) // nothing is printed while the heap is held
+            heap_caps_free(held[i]);
+
+        logf("heapprobe (%s): %d free pieces over 2 KB, free %u, largest block %u, was %u at the start of the fetch\n",
+             why, n, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap(), (unsigned)fetchStartLargest);
+        for (int i = 0; i < n; i++)
+            logf("  free piece %d: 0x%08x to 0x%08x, %u bytes\n", i, (unsigned)spans[i].addr,
+                 (unsigned)(spans[i].addr + spans[i].size), (unsigned)spans[i].size);
+        if (copied)
+        {
+            logf("  gap below the biggest piece: %u bytes in use (copied while held), %u bytes shown from 0x%08x\n",
+                 (unsigned)gapSize, (unsigned)copied, (unsigned)copyFrom);
+            for (size_t off = 0; off < copied; off += 32)
+            {
+                char hex[100], txt[40];
+                size_t m = std::min<size_t>(32, copied - off);
+                for (size_t k = 0; k < m; k++)
+                {
+                    snprintf(hex + k * 3, 4, "%02x ", copy[off + k]);
+                    txt[k] = (copy[off + k] >= 32 && copy[off + k] < 127) ? (char)copy[off + k] : '.';
+                }
+                txt[m] = 0;
+                logf("    %08x: %s|%s|\n", (unsigned)(copyFrom + off), hex, txt);
+            }
+        }
+        logf("heapprobe end\n");
+    }
+
     void refreshForecast(uint32_t now)
     {
         std::string err;
@@ -827,6 +921,11 @@ namespace
             logf("next refresh in %d min%s\n", waitMin, ws::hazardousWeatherSoon(forecast) ? " (storm cadence)" : "");
             ui.setStatus(sensorWarning());
             logHeap("before-show");
+            if (!heapDumped && fetchStartLargest > ESP.getMaxAllocHeap() + 10000)
+            {
+                heapDumped = true; // once per boot is plenty
+                probeHeap("largest block shrank during the fetch");
+            }
             ui.showForecast(forecast, time(nullptr));
             logf("forecast updated\n");
             logHeap("after-show");
@@ -1188,6 +1287,11 @@ void loop()
     beeper.update(now);
 
     pollSensors(now);
+
+    // A key typed in the serial monitor: 'h' probes the heap, to compare a healthy boot with a bad one.
+    while (Serial.available())
+        if (Serial.read() == 'h')
+            probeHeap("requested over serial");
 
     ws::PowerInputs in;
     time_t utc = time(nullptr);

@@ -122,7 +122,7 @@ int main() {
     in.rotate180 = true;
     in.iconSet = "outline";
     in.nwsAlerts = true;
-    in.nwsContact = "afmsoftware.com";
+    in.nwsContact = "example.com";
     in.alertSound = true;
     in.clock24 = true;
     std::string text = serializeConfig(in);
@@ -135,7 +135,7 @@ int main() {
     CHECK(back.minBrightness == 5 && back.maxBrightness == 80 && back.presenceMm == 700);
     CHECK(back.rotate180 && back.clock24);
     CHECK_NEAR(back.indoorOffsetC, -1.5, 1e-6);
-    CHECK(back.nwsAlerts && back.alertSound && back.nwsContact == "afmsoftware.com");
+    CHECK(back.nwsAlerts && back.alertSound && back.nwsContact == "example.com");
     CHECK(back.iconSet == "outline");
     CHECK(!c.nwsAlerts && !c.alertSound && c.nwsContact.empty());  // opt-in features default off
     CHECK(c.iconSet == "classic");

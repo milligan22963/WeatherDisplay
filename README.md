@@ -12,9 +12,9 @@ distance sensor so the screen dims with the room and wakes when someone walks up
 |---|---|---|
 | ![Sun](docs/images/sun.png) | ![Settings](docs/images/settings.png) | ![About](docs/images/about.png) |
 
-| Warning |
-|---|
-| ![Warning](docs/images/alert-warning.png) |
+| Warning | Flood watch |
+|---|---|
+| ![Warning](docs/images/alert-warning.png) | ![Flood watch](docs/images/alert-flood.png) |
 
 *(Screenshots are renders from the host preview, `make screenshots`, running the same UI code as the
 firmware.)*
@@ -32,7 +32,10 @@ firmware.)*
   checks every 5 minutes instead of every 15, and thunder shows an amber or red pill on every screen.
 - **National Weather Service warnings** (US, opt-in): tornado, severe thunderstorm (which includes
   hail of an inch or more), flash flood, ice storm, blizzard and winter storm warnings, and the
-  matching watches (and flood watches), as a bar across the bottom. A warning keeps the screen on, even at night.
+  matching watches and flood watches, as a bar across the bottom: red for a warning, amber for a watch.
+  A warning keeps the screen on, even at night. The bar stops short of the gear, so settings stay
+  reachable while one is up. Advisories, statements and river or coastal flood warnings are ignored on
+  purpose: they last for days.
 - **Light and presence sensors** (optional): brightness follows the room, the screen sleeps at night
   and when nobody is near, and a touch wakes it.
 - **Settings on the device:** units, icon style, alert sound, 12/24-hour clock, night hours, brightness limits,
@@ -40,13 +43,15 @@ firmware.)*
   network, memory, SD card, uptime and why the board last started (handy for spotting a silent restart or a
   weak USB supply), and how fresh the data is, plus the credits.
 - **Three icon sets** (classic, flat, outline), and you can add your own by copying a folder.
-- **Optional alert tone** through the board's speaker amplifier.
+- **Optional alert tone** through the board's speaker amplifier: a warning (the red bar) beeps, a watch
+  does not. Switching alert sound on in the settings plays a short chirp so you can check the speaker;
+  nothing plays at boot.
 
 ## What you need
 
 - A **Freenove 4.0" ESP32 display** (ST7796, 480×320 landscape, resistive touch). It was developed on
-  the version sold for the NerdMiner (FNK0103S). Its SD slot, speaker amplifier and I2C and
-  analogue headers are all used.
+  the version sold for the NerdMiner (FNK0103S). Its SD slot, speaker amplifier and I2C header are
+  used.
 - An **SD card**: FAT32, 32 GB or less, from a reputable brand. Very cheap cards may not start up in
   the SPI mode the board uses; a plain 2 GB card is plenty (the files total about 1 MB).
 - Optional: a **BH1750** light sensor, a **VL53L0X** distance sensor, an **SHT31** room temperature sensor, and a
@@ -108,11 +113,13 @@ make preview       # renders every screen to build/preview/*.png and taps throug
 make screenshots   # the same, copied to docs/images/
 make fw            # firmware only;  make fw-debug adds a live sensor line to the serial log
 make monitor       # serial log at 115200
+make monitor-log   # the same, and saved to build/logs/ (latest.log points at the newest) for later reading
 ```
 
 `make preview` needs ImageMagick (`convert`) and network access the first time (it fetches LVGL).
-`make fw-debug` / `make flash-debug` print distance, light and brightness once a second, which
-helps when wiring up the sensors.
+`make fw-debug` / `make flash-debug` print distance, light and brightness once a second, with how
+many distance readings arrived and whether any timed out, which helps when wiring up the sensors.
+Every serial line starts with the uptime in seconds.
 
 ## How it is put together
 
@@ -137,17 +144,23 @@ there is no timezone database, because each forecast carries its UTC offset.
 | "SSID not visible (2.4GHz?)" | The ESP32 has no 5 GHz radio, or the network is out of range. |
 | "Cannot read the SD card" | The card didn't start up. Re-seat it, then try another (reputable) card; the serial log says what happened. |
 | "Time server not answering" | WiFi is up but the time servers did not reply (common for a moment after a reboot). It retries every 10 seconds until the first forecast arrives. If it never clears, your network may block NTP (UDP port 123). |
+| "HTTP error connection refused" at the bottom left, for a minute | The network dropped the first packets of a connection. It already waited 12 seconds and retried once; it tries again a minute later. A few a day on a busy or flaky connection is normal. |
+| "HTTP 503: Open-Meteo: The service is overloaded" in the serial log | Open-Meteo's free service was busy. It retries every minute until it gets through. |
 | "TLS: out of memory" | Rare; the board restarts itself after three in a row. Please report it with the serial log. |
 | "No data" boxes where icons should be | The card has no `icons/<set>/` folders: run `prepare_sd.py --target`. |
 | "no sensors" at the bottom left | No BH1750 or VL53L0X was found on boot (reset the board after fitting them). |
 
 ## Status
 
-Developed and tried on one board. Tested on real hardware: the display and touch, WiFi and TLS
-fetching, the SD card preparation, the settings window, the icon sets, the places switch and the
-light, distance and room temperature sensors, the speaker, and a live National Weather Service
-flood watch. **Not yet tested on hardware** at the time of writing: a live National Weather Service
-warning (none was active during development; the parser is tested against real alert data). The Open-Meteo free API is for non-commercial use.
+Developed and tried on one board, which ran for a day with every sensor attached without a restart
+or a memory problem. Tested on real hardware: the display and touch, WiFi and TLS fetching (including
+the retry after a dropped connection), the SD card preparation, the settings window, the icon sets,
+the places switch, the light, distance and room temperature sensors, the speaker, and a live
+National Weather Service flood watch shown on the screen. **Not yet tested on hardware** at the time
+of writing: a live National Weather Service *warning* (the red bar and its beep): none was active
+during development, so the parser is tested against real alert data only.
+
+The Open-Meteo free API is for non-commercial use.
 
 ## Credits and licence
 

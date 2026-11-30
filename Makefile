@@ -56,7 +56,7 @@ preview:
 # README screenshots: the preview renders, copied to docs/images/ (neutral "Home" label).
 screenshots: preview
 	mkdir -p docs/images
-	for v in daily hourly weekly sun settings about alert-warning storm-soon daily-flat daily-outline; do cp $(PREVIEW_DIR)/$$v.png docs/images/$$v.png; done
+	for v in daily hourly weekly sun settings about alert-warning alert-flood storm-soon daily-flat daily-outline; do cp $(PREVIEW_DIR)/$$v.png docs/images/$$v.png; done
 
 # ── ESP32 firmware (PlatformIO; `pipx install platformio`) ──────────────────────
 #   make fw        build firmware

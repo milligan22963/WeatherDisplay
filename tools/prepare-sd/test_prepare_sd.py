@@ -35,7 +35,7 @@ def part(name, size, fstype=None, label=None, mounts=None):
 LSBLK = {"blockdevices": [
     disk("sda", 0, rm=True, hotplug=True, tran="usb", vendor="Generic-", model="Multiple Reader"),  # no card in it
     disk("sdb", 31914983424, rm=True, hotplug=True, tran="usb", vendor="Generic-", model="Multiple Reader", children=[
-        part("sdb1", 31913934848, "vfat", "OLD CARD", ["/media/daniel/OLD CARD"])]),
+        part("sdb1", 31913934848, "vfat", "OLD CARD", ["/media/user/OLD CARD"])]),
     disk("sdc", 2000398934016, hotplug=True, tran="usb", vendor="WD", model="My Passport", children=[
         part("sdc1", 2000397852672, "ntfs", "Backup")]),                                    # external hard drive
     disk("nvme0n1", 1024209543168, tran="nvme", model="SAMSUNG", children=[
@@ -44,7 +44,7 @@ LSBLK = {"blockdevices": [
     disk("mmcblk0", 15758000128, children=[part("mmcblk0p1", 268435456, "vfat", "boot", ["/boot/firmware"]),
                                            part("mmcblk0p2", 15489564672, "ext4", "rootfs", ["/"])]),  # booted from SD
     disk("mmcblk0boot0", 4194304),                                                           # eMMC boot area
-    disk("mmcblk1", 63864569856, children=[part("mmcblk1p1", 63863521280, "exfat", "SD64", ["/media/daniel/SD64"])]),
+    disk("mmcblk1", 63864569856, children=[part("mmcblk1p1", 63863521280, "exfat", "SD64", ["/media/user/SD64"])]),
     disk("sdd", 64000000000, rm=True, hotplug=True, tran="usb", model="Ultra", children=[
         part("sdd1", 63000000000, "LVM2_member")]),                                          # someone's volume group
     {"name": "loop0", "path": "/dev/loop0", "size": 100000000, "type": "loop", "rm": False, "hotplug": False,

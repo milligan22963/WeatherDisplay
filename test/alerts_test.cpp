@@ -141,8 +141,8 @@ int main() {
     c.lon = -74.01;
     CHECK(buildAlertsQuery(c) == "/alerts/active?point=40.7100,-74.0100&status=actual");
     CHECK(alertsUserAgent(c) == "WeatherScreen");
-    c.nwsContact = "afmsoftware.com";
-    CHECK(alertsUserAgent(c) == "WeatherScreen (afmsoftware.com)");
+    c.nwsContact = "example.com";
+    CHECK(alertsUserAgent(c) == "WeatherScreen (example.com)");
 
     return checkFailures();
 }

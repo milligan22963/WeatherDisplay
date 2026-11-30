@@ -131,6 +131,29 @@ int main() {
     CHECK(alertPriority(alert("Tornado Warning")) > alertPriority(alert("Severe Thunderstorm Warning")));
     CHECK(alertPriority(alert("Severe Thunderstorm Warning")) > alertPriority(alert("Tornado Watch")));
 
+    // The alert tone: warnings only, new ones only, and not in the night hours (22-6 by default).
+    {
+        AlertBanner none, warn, watch;
+        warn.active = warn.warning = true;
+        warn.text = "TORNADO WARNING";
+        watch.active = true;
+        watch.text = "TORNADO WATCH";
+        CHECK(shouldBeep(warn, none, true, 14, 22, 6));
+        CHECK(!shouldBeep(warn, none, false, 14, 22, 6));  // sound switched off
+        CHECK(!shouldBeep(watch, none, true, 14, 22, 6));  // a watch never beeps
+        CHECK(!shouldBeep(none, none, true, 14, 22, 6));
+        CHECK(!shouldBeep(warn, warn, true, 14, 22, 6));   // the same warning again: already announced
+        AlertBanner more = warn;
+        more.text = "TORNADO WARNING +1";
+        CHECK(shouldBeep(more, warn, true, 14, 22, 6));    // a changed banner is new
+        CHECK(!shouldBeep(warn, none, true, 23, 22, 6));   // night, before midnight
+        CHECK(!shouldBeep(warn, none, true, 3, 22, 6));    // night, after midnight
+        CHECK(shouldBeep(warn, none, true, 6, 22, 6));     // the night window ends at 6
+        CHECK(shouldBeep(warn, none, true, 21, 22, 6));
+        CHECK(shouldBeep(warn, none, true, 3, 4, 4));      // start == end: no night, so it beeps
+        CHECK(shouldBeep(warn, none, true, -1, 22, 6));    // unknown time never silences a warning
+    }
+
     CHECK(alertRefreshMinutes(false, false) == 5);
     CHECK(alertRefreshMinutes(true, false) == 2);
     CHECK(alertRefreshMinutes(false, true) == 2);

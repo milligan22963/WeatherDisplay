@@ -54,6 +54,12 @@ AlertBanner pickBanner(const std::vector<Alert>& alerts);
 // Minutes until the next poll: faster while a storm is forecast or a banner is up.
 int alertRefreshMinutes(bool stormActive, bool bannerActive);
 
+// Whether a banner that has just arrived should sound the alert tone: sound is on, it is a warning (the red
+// bar, not a watch), it differs from the banner already showing, and it is not the quiet night hours (the
+// phones wake the household then). localHour < 0 means the time is not known, which never silences it.
+bool shouldBeep(const AlertBanner& next, const AlertBanner& current, bool soundOn, int localHour, int nightStartHour,
+                int nightEndHour);
+
 // Parses an alerts response from anything ArduinoJson can read: a buffer, std::istream, or an
 // Arduino Stream (the firmware passes the HTTP stream so nothing is buffered). Only each
 // feature's event and severity are kept.

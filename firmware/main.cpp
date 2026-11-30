@@ -942,7 +942,10 @@ namespace
             nextAlertMs = now + (uint32_t)waitMin * 60000UL;
             logf("alerts: %u active, banner \"%s\", next poll in %d min\n", (unsigned)list.size(),
                           b.active ? b.text.c_str() : "none", waitMin);
-            if (cfg.alertSound && b.active && b.warning && b.text != banner.text)
+            // Quiet at night (the screen still lights up): the household's phones wake it anyway.
+            time_t nowUtc = time(nullptr);
+            int hourNow = haveForecast && nowUtc > kClockValid ? ws::localHour(nowUtc, homeUtcOffset) : -1;
+            if (ws::shouldBeep(b, banner, cfg.alertSound, hourNow, cfg.nightStartHour, cfg.nightEndHour))
                 beeper.play(kWarningTone);
             banner = b;
             showBanner();

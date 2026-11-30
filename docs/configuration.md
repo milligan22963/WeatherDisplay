@@ -26,7 +26,7 @@ the default shown below. A test keeps the example file in step with this list.
 | `nws_alerts` | `false` | US only: show National Weather Service warnings and watches. |
 | `nws_contact` | none | A website or email sent to the NWS to identify this device. No control characters. |
 | `clock_24h` | `false` | `true` shows 16:15 instead of 4:15 PM, everywhere a time appears. Also a switch in the settings window. |
-| `alert_sound` | `false` | Beep for a new warning (a speaker on the board's JP1 header). |
+| `alert_sound` | `false` | Beep for a new warning (a speaker on the board's JP1 header). Watches never beep, and neither does anything during the `night` hours. |
 | `icon_set` | `"classic"` | Which folder under `icons/` the icons come from: `classic`, `flat` or `outline`, or your own. |
 | `rotate180` | `false` | Flip the landscape orientation (for a case with the USB port on the other side). |
 

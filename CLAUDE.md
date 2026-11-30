@@ -158,7 +158,8 @@ Use the top-level `Makefile`: `make test`, `make tool` (release `ws-config` in
   ignored on purpose. Hail of an inch or more is a Severe Thunderstorm Warning. The response is
   streamed through an ArduinoJson filter (a real alert is 7-12 KB); contact string is config, never
   source, and may not contain control characters (it goes into a header). A warning keeps the screen
-  on and at least 60% bright, even at night. Untested against a live thunderstorm/winter warning:
+  on and at least 60% bright, even at night, but the alert tone is silenced during the night hours
+  (`shouldBeep`, core; 2026-11-30, Daniel's choice: the household's phones wake it anyway). Untested against a live thunderstorm/winter warning:
   none was active when this was built (November); the parser is tested on real alerts with edited
   event names.
 - **Settings window** (gear, bottom right of the forecast screens; `Ui::openSettings`): units

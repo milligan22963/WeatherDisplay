@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "ws/power.h"
+
 namespace ws {
 
 std::string buildAlertsQuery(const Config& c) {
@@ -51,6 +53,13 @@ AlertBanner pickBanner(const std::vector<Alert>& alerts) {
     for (char ch : best->event) b.text += (char)std::toupper((unsigned char)ch);
     if (count > 1) b.text += " +" + std::to_string(count - 1);
     return b;
+}
+
+bool shouldBeep(const AlertBanner& next, const AlertBanner& current, bool soundOn, int localHour, int nightStartHour,
+                int nightEndHour) {
+    if (!soundOn || !next.active || !next.warning || next.text == current.text) return false;
+    bool night = localHour >= 0 && PowerPolicy::isNight(localHour, nightStartHour, nightEndHour);
+    return !night;
 }
 
 int alertRefreshMinutes(bool stormActive, bool bannerActive) {

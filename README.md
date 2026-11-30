@@ -44,7 +44,7 @@ firmware.)*
   weak USB supply), and how fresh the data is, plus the credits.
 - **Three icon sets** (classic, flat, outline), and you can add your own by copying a folder.
 - **Optional alert tone** through the board's speaker amplifier: a warning (the red bar) beeps, a watch
-  does not. Switching alert sound on in the settings plays a short chirp so you can check the speaker;
+  does not, and nothing beeps during your night hours (the screen still lights up). Switching alert sound on in the settings plays a short chirp so you can check the speaker;
   nothing plays at boot.
 
 ## What you need

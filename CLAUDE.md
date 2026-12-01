@@ -35,7 +35,9 @@ Always go through the top-level `Makefile`: `make test` (C++ tests, ws-config te
 `make screenshots` (preview, copied to `docs/images/`), `make fw`, `make flash`, `make monitor`,
 `make monitor-log` (also saves to `build/logs/`, `latest.log` is the newest), `make fw-debug` / `make flash-debug`
 (adds a once-a-second sensor line), `make tool`, `make clean`. `pio device monitor` refuses piped output, so
-logging uses `script`. Every serial line starts with the uptime in seconds.
+logging uses `script`. Every serial line starts with the uptime in seconds. The monitor targets take `PORT=` and
+default to `/dev/weatherscreen` when `tools/udev/99-weatherscreen.rules` is installed (a CH340 can come back as
+`ttyUSB1` after a USB blip while the monitor waits on `ttyUSB0`; a stable name lets it reattach).
 
 Habits that have paid off: prove a new test can fail (break the rule once and watch it go red); copy a pattern
 that already exists before writing a new one; check what a screenshot actually differs by before committing it

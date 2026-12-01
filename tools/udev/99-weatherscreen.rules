@@ -1,0 +1,14 @@
+# A stable name for the WeatherScreen board's USB-serial chip (a CH340, vendor 1a86, product 7523).
+#
+# After a USB blip (a KVM switch, a loose cable) the chip can come back as /dev/ttyUSB1 while a monitor is still
+# waiting on /dev/ttyUSB0. This rule adds /dev/weatherscreen, which always points at whichever tty the board
+# currently has, so `make monitor-log` can reattach by itself (the Makefile uses it when it exists).
+#
+# Install (needs root), then unplug and replug the board:
+#   sudo cp tools/udev/99-weatherscreen.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger
+#
+# The chip has no serial number, so any other CH340 device plugged in at the same time would compete for the
+# name. If you run several, match a physical port instead, e.g. add KERNELS=="5-1.1" to the line below
+# (find yours with `udevadm info -a -n /dev/ttyUSB0`).
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", SYMLINK+="weatherscreen"

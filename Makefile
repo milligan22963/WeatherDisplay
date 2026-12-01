@@ -63,8 +63,15 @@ screenshots: preview
 #   make flash     build and upload over USB
 #   make monitor   serial log at 115200
 #   make monitor-log   the same, also saved to build/logs/monitor-<date>.log (build/logs/latest.log points at it)
+#   Both take PORT=<device>. The USB-serial chip can come back as ttyUSB1 after a USB blip while the monitor waits on
+#   ttyUSB0; a by-id name survives that and the monitor reattaches by itself:
+#     make monitor-log PORT=/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
+#   or install tools/udev/99-weatherscreen.rules once and the monitor uses /dev/weatherscreen on its own.
 
 PIO ?= pio
+# PORT defaults to /dev/weatherscreen when tools/udev/99-weatherscreen.rules is installed, else pio picks the port.
+PORT ?= $(firstword $(wildcard /dev/weatherscreen))
+MONITOR_PORT = $(if $(PORT),--port $(PORT))
 
 fw:
 	$(PIO) run
@@ -73,7 +80,7 @@ flash:
 	$(PIO) run -t upload
 
 monitor:
-	$(PIO) device monitor
+	$(PIO) device monitor $(MONITOR_PORT)
 
 # Same as monitor, and the log is kept so it can be read later instead of pasted. --raw keeps the file
 # free of colour codes. Each run starts a new file; latest.log always points at the newest.
@@ -82,7 +89,7 @@ monitor-log:
 	@mkdir -p build/logs
 	@f=monitor-$$(date +%Y%m%d-%H%M%S).log; ln -sf $$f build/logs/latest.log; \
 	echo "logging to build/logs/$$f"; \
-	script -q -f -e -c "$(PIO) device monitor --raw" build/logs/$$f
+	script -q -f -e -c "$(PIO) device monitor --raw $(MONITOR_PORT)" build/logs/$$f
 
 #   make fw-debug / flash-debug   same firmware plus live sensor readings on the serial log
 

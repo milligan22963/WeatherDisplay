@@ -175,6 +175,10 @@ make monitor       # serial log at 115200
 make monitor-log   # the same, and saved to build/logs/ (latest.log points at the newest) for later reading
 ```
 
+If a USB blip (a KVM switch, a loose cable) makes the board come back as `/dev/ttyUSB1` while the monitor waits on
+`ttyUSB0`, install `tools/udev/99-weatherscreen.rules` (the commands are in the file). It adds `/dev/weatherscreen`,
+which the monitor targets use when it exists, so they reattach by themselves. `make monitor PORT=<device>` picks a port by hand.
+
 In the serial monitor, typing `h` prints a short map of the free pieces of the heap, and the board prints
 the same once by itself if the largest free block shrinks by more than 10 KB during the first forecast fetch;
 this is how the heap fragmentation described in `CLAUDE.md` is being investigated.

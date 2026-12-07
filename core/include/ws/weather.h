@@ -56,6 +56,10 @@ int localHour(int64_t utcSeconds, int utcOffsetSeconds);
 // Local weekday, 0 = Sunday.
 int localWeekday(int64_t utcSeconds, int utcOffsetSeconds);
 
+// Highest hourly rain chance from now to local midnight. Open-Meteo's hourly probability covers the
+// hour before its timestamp, so hours already over do not count and the midnight entry does.
+int rainChanceRestOfToday(const Forecast& f);
+
 // Thunder in the current conditions or the next few hours of the hourly forecast.
 struct StormOutlook {
     bool active = false;

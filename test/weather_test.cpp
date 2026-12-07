@@ -143,6 +143,28 @@ int main() {
         CHECK(refreshMinutesFor(cc, s) == 15);
     }
 
+    // Rain chance for the rest of today: past hours and tomorrow do not count.
+    {
+        Forecast r;
+        r.utcOffsetSeconds = -18000;
+        const int64_t midnight = 100 * 86400 - r.utcOffsetSeconds;  // local midnight ending today
+        auto at = [&](int hoursBefore, int prob) {
+            HourPoint h;
+            h.time = midnight - hoursBefore * 3600;
+            h.precipProb = prob;
+            return h;
+        };
+        r.time = midnight - 3 * 3600 + 900;  // 21:15
+        r.hourly = {at(3, 100), at(2, 10), at(1, 20), at(0, 5), at(-1, 90)};
+        CHECK(rainChanceRestOfToday(r) == 20);  // not 100 (ended at 21:00), not 90 (tomorrow)
+        r.hourly[3].precipProb = 40;            // 23:00 to midnight is still today
+        CHECK(rainChanceRestOfToday(r) == 40);
+        r.time = midnight - 900;                // 23:45: only that last hour is left
+        CHECK(rainChanceRestOfToday(r) == 40);
+        r.hourly.clear();
+        CHECK(rainChanceRestOfToday(r) == 0);
+    }
+
     CHECK(std::string(describeCode(0, true).icon) == "clear-day");
     CHECK(std::string(describeCode(0, false).icon) == "clear-night");
     CHECK(std::string(describeCode(63, true).text) == "Rain");

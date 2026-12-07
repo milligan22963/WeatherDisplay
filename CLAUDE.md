@@ -124,6 +124,8 @@ that already exists before writing a new one; check what a screenshot actually d
   `winterHazardSoon()` covers freezing rain/drizzle (56/57/66/67) and heavy snow (75/86). While either is active the
   firmware polls every `storm_refresh_minutes` (default 5, else `refresh_minutes`, 15, the rate Open-Meteo's
   `current` block updates). Only thunder shows the pill at the top.
+- The main screen's RAIN is `rainChanceRestOfToday()` (look-ahead), not Open-Meteo's daily max, which kept 100% up
+  under clear skies after a wet morning. The weekly view keeps the daily max.
 - NWS alerts (opt-in `nws_alerts`, `nws_contact`, US only, `core/src/alerts.cpp`). Banner priority: Tornado Warning,
   Severe Thunderstorm Warning, Ice Storm / Blizzard Warning, Flash Flood Warning, Winter Storm Warning, anything
   rated Extreme, Tornado Watch, Severe Thunderstorm Watch, Winter Storm Watch, Flood Watch. Advisories,

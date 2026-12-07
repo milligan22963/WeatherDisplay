@@ -401,7 +401,7 @@ void Ui::fillDaily() {
         formatTemp(lo, sizeof(lo), fc_.daily[0].low);
         snprintf(buf, sizeof(buf), "High %s   Low %s", hi, lo);
         lv_label_set_text(w_.hilo, buf);
-        snprintf(buf, sizeof(buf), "%d%%", fc_.daily[0].precipProb);
+        snprintf(buf, sizeof(buf), "%d%%", rainChanceRestOfToday(fc_));
         lv_label_set_text(w_.rain, buf);
     }
     formatTemp(buf, sizeof(buf), c.feelsLike);

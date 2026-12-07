@@ -86,6 +86,17 @@ bool parseForecast(const char* json, size_t len, Forecast& out, std::string& err
     return true;
 }
 
+int rainChanceRestOfToday(const Forecast& f) {
+    auto day = [&](int64_t t) { return (t + f.utcOffsetSeconds) / 86400; };
+    int highest = 0;
+    for (const HourPoint& h : f.hourly) {
+        if (h.time <= f.time) continue;
+        if (day(h.time - 1) != day(f.time)) break;
+        highest = std::max(highest, h.precipProb);
+    }
+    return highest;
+}
+
 StormOutlook stormOutlook(const Forecast& f, int windowHours) {
     auto thunder = [](int code) { return code >= 95 && code <= 99; };
     StormOutlook o;

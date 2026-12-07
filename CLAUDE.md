@@ -34,10 +34,14 @@ Always go through the top-level `Makefile`: `make test` (C++ tests, ws-config te
 `make preview` (renders every screen to `build/preview/`, taps through the UI, prints LVGL heap use),
 `make screenshots` (preview, copied to `docs/images/`), `make fw`, `make flash`, `make monitor`,
 `make monitor-log` (also saves to `build/logs/`, `latest.log` is the newest), `make fw-debug` / `make flash-debug`
-(adds a once-a-second sensor line), `make tool`, `make clean`. `pio device monitor` refuses piped output, so
-logging uses `script`. Every serial line starts with the uptime in seconds. The monitor targets take `PORT=` and
-default to `/dev/weatherscreen` when `tools/udev/99-weatherscreen.rules` is installed (a CH340 can come back as
-`ttyUSB1` after a USB blip while the monitor waits on `ttyUSB0`; a stable name lets it reattach).
+(adds a once-a-second sensor line), `make tool`, `make clean`. Every serial line starts with the uptime in seconds.
+The monitor targets take `PORT=`; `tools/udev/99-weatherscreen.rules` gives the CH340 the stable name
+`/dev/weatherscreen` (it can come back as `ttyUSB1` after a USB blip). `monitor-log` uses `tools/serial-log`
+(stdlib only, tested on a pty), **not** `pio device monitor`: on a dropped port pio wakes its keyboard thread with
+the `TIOCSTI` ioctl, which kernels with `dev.tty.legacy_tiocsti = 0` refuse (`Disconnected ([Errno 5])` appears only
+after a key press; until then the log is silently dead). `make monitor` is still pio and has that fault. The logger
+reconnects on error, hangup or a replaced device, reopens after 420 s of silence, sends typed keys to the board,
+marks a board restart (uptime going backwards), and adds `===` lines with the wall-clock time.
 
 Habits that have paid off: prove a new test can fail (break the rule once and watch it go red); copy a pattern
 that already exists before writing a new one; check what a screenshot actually differs by before committing it

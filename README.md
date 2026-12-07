@@ -172,12 +172,15 @@ make preview       # renders every screen to build/preview/*.png and taps throug
 make screenshots   # the same, copied to docs/images/
 make fw            # firmware only;  make fw-debug adds a live sensor line to the serial log
 make monitor       # serial log at 115200
-make monitor-log   # the same, and saved to build/logs/ (latest.log points at the newest) for later reading
+make monitor-log   # a log saved to build/logs/ (latest.log points at the newest) that survives USB dropouts
 ```
 
-If a USB blip (a KVM switch, a loose cable) makes the board come back as `/dev/ttyUSB1` while the monitor waits on
-`ttyUSB0`, install `tools/udev/99-weatherscreen.rules` (the commands are in the file). It adds `/dev/weatherscreen`,
-which the monitor targets use when it exists, so they reattach by themselves. `make monitor PORT=<device>` picks a port by hand.
+`make monitor-log` reconnects by itself after a USB drop (a KVM switch, a loose cable), marks the lines it adds with
+`===` and the time, and says when the board has restarted. Stop it with Ctrl+C before `make flash`. (`make monitor` is
+PlatformIO's own monitor, which on recent Linux kernels can sit dead after a drop until you press a key.) A board that
+comes back under a new name (`/dev/ttyUSB1`) is easiest to follow after installing
+`tools/udev/99-weatherscreen.rules` (the commands are in the file), which adds `/dev/weatherscreen`. `PORT=<device>`
+picks a port by hand.
 
 In the serial monitor, typing `h` prints a short map of the free pieces of the heap, and the board prints
 the same once by itself if the largest free block shrinks by more than 10 KB during the first forecast fetch;

@@ -37,6 +37,7 @@ test: debug test-tools
 test-tools:
 	python3 -m unittest discover -s tools/prepare-sd -p 'test_*.py'
 	python3 -m unittest discover -s tools/ws-config -p 'test_*.py'
+	python3 -m unittest discover -s tools/serial-log -p 'test_*.py'
 
 tool: release
 
@@ -82,14 +83,17 @@ flash:
 monitor:
 	$(PIO) device monitor $(MONITOR_PORT)
 
-# Same as monitor, and the log is kept so it can be read later instead of pasted. --raw keeps the file
-# free of colour codes. Each run starts a new file; latest.log always points at the newest.
-# pio refuses to run when its output is piped (so no `| tee`); script(1) gives it a terminal and records it.
+# The log kept for later reading. Each run starts a new file; latest.log always points at the newest.
+# It uses tools/serial-log, not pio: after a USB drop pio's monitor sits dead until a key is pressed on kernels
+# that refuse the TIOCSTI ioctl. Port: PORT, else /dev/weatherscreen if the udev rule is installed (even while the
+# board is unplugged), else the first by-id name, else /dev/ttyUSB0.
+LOG_PORT = $(or $(PORT),$(if $(wildcard /etc/udev/rules.d/99-weatherscreen.rules),/dev/weatherscreen),$(firstword $(wildcard /dev/serial/by-id/*)),/dev/ttyUSB0)
+
 monitor-log:
 	@mkdir -p build/logs
 	@f=monitor-$$(date +%Y%m%d-%H%M%S).log; ln -sf $$f build/logs/latest.log; \
-	echo "logging to build/logs/$$f"; \
-	script -q -f -e -c "$(PIO) device monitor --raw $(MONITOR_PORT)" build/logs/$$f
+	echo "logging to build/logs/$$f (Ctrl+C quits)"; \
+	python3 tools/serial-log/serial_log.py --port $(LOG_PORT) --log build/logs/$$f
 
 #   make fw-debug / flash-debug   same firmware plus live sensor readings on the serial log
 

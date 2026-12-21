@@ -9,6 +9,7 @@ following. Licence texts are in each project; check their current terms before r
 | Component | Licence | Notes |
 |---|---|---|
 | [ArduinoJson](https://arduinojson.org) 7.4.2, © 2014-2025 Benoit Blanchon | MIT | Vendored unmodified in `third-party/ArduinoJson/`; licence text alongside it. |
+| KiCad standard footprints (embedded in `hardware/pcb/WeatherDisplay.kicad_pcb`) | [KiCad libraries licence](https://www.kicad.org/libraries/license/): CC BY-SA 4.0 with an exception that lets designs that use them be licensed freely | Resistor and capacitor footprints. |
 | ISRG Root X1 certificate (`firmware/certs/isrg_root_x1.pem`) | Public certificate of the Internet Security Research Group | Pinned so the device can verify the weather services' TLS chains. |
 
 ## Fetched at build time (not in this repository)

@@ -143,8 +143,9 @@ is listed in [docs/configuration.md](docs/configuration.md).
 
 ## Building a case
 
-The author's case is 3D-printed, and its STL files will be added to this repository once the design is
-finished and tested. If you design your own, these points are worth following:
+The author's case is 3D-printed. A first draft of the design (OpenSCAD source and STL files) is in
+[hardware/case](hardware/case); it is not finished or tested yet, so treat it as a starting point. If you
+design your own, these points are worth following:
 
 - **Heat comes from inside.** The ESP32, the backlight and the battery charger all warm the case. Leave
   vents low and high on the back so warm air can rise out and cooler air can come in (slots about 2 mm

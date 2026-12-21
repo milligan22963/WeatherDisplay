@@ -13,7 +13,7 @@ CLEAN_AREAS     := $(addprefix clean/, $(BUILD_TYPES))
 cmake_buildtype_debug   := Debug
 cmake_buildtype_release := Release
 
-.PHONY: all debug release tool test test-tools feed-sample screenshots clean fw flash monitor monitor-log fw-debug flash-debug preview $(CLEAN_AREAS)
+.PHONY: all debug release tool test test-tools feed-sample case screenshots clean fw flash monitor monitor-log fw-debug flash-debug preview $(CLEAN_AREAS)
 
 all: debug
 
@@ -94,6 +94,11 @@ LOG_PORT = $(or $(PORT),$(if $(wildcard /etc/udev/rules.d/99-weatherscreen.rules
 # look like; see road-alerts.md. Ctrl+C quits.
 feed-sample:
 	python3 tools/feed-sample/feed_sample.py
+
+# Re-exports the case STLs from the OpenSCAD sources (needs openscad). Only commit one if the design changed:
+# the bytes differ between runs even when the shape does not.
+case:
+	for f in weatherstand weatherstand_back; do openscad -q --export-format binstl -o hardware/case/$$f.stl hardware/case/$$f.scad || exit 1; done
 
 monitor-log:
 	@mkdir -p build/logs

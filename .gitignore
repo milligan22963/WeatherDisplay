@@ -82,3 +82,12 @@ __pycache__/
 
 # Scratch log excerpts
 notes.txt
+
+# KiCad local files (hardware/pcb)
+hardware/pcb/*.kicad_prl
+hardware/pcb/*-backups/
+hardware/pcb/fp-info-cache
+hardware/pcb/gerber/
+hardware/pcb/report.txt
+hardware/pcb/*.lck
+hardware/pcb/_autosave-*

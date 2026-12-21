@@ -24,6 +24,9 @@ the main screen) and #2 (hot-case warning from the SHT31); both wait on the fina
   `tools/prepare-sd/` SD card script; `tools/gen-icons/` draws the icon sets (Pillow, original artwork). Icons
   are `assets/icons/<set>/<name>-{96,48,32}.png`, 12 names that come from `describeCode()` (`freezing-rain` for WMO
   56/57/66/67, `hail` for 96/99); any set may replace a file with its own art of the same name and size.
+- `hardware/` the adapter board (`pcb/`, KiCad; `pcb/fabrication/` is what was ordered from JLCPCB on 2026-12-08, a
+  record, not regenerated) and the case (`case/`, OpenSCAD plus exported STLs; `make case` re-exports). No `.3mf`
+  files (they carry an account id). Freenove's schematic and footprints stay out.
 - `test/` host unit tests; `test/fixtures/` are real responses (New York, Florida alerts, Springfield geocoding).
 - `weather.example.json` is what users copy and `docs/configuration.md` lists every key; a test fails if the
   example stops parsing or lacks a key the code writes.

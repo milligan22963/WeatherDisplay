@@ -68,7 +68,7 @@ The device downloads the whole statewide layer and filters by radius itself, so 
 - **One bar, ranked across sources.** NWS warning (red), NWS watch (amber), then road closures. The bar shows the top item and `+N` counts everything hidden, from any source: a hail warning with two road closures reads `SEVERE THUNDERSTORM WARNING +2`. This is how NWS alerts already work (`pickBanner`).
 - **Among road closures:** routes on the `routes` list first, then nearest. The order is stable so the bar does not flicker between polls.
 - **One closure, one entry:** both directions of the same road at the same mile marker are one closure, not `+1`.
-- **See all of them (open question):** tap the bar for a list of everything active. It also fixes today's NWS `+1`, which cannot be expanded.
+- **See all of them:** tapping the bar opens a list of everything active, NWS and road. Decided 2026-12-21: the bar is for a glance, and reading the details means standing at the screen anyway. It also fixes today's NWS `+1`, which cannot be expanded, so it can be built before road alerts.
 - No beep, and it doesn't wake the screen at night.
 - It clears when the incident leaves the feed, and goes away if the data is stale (no good fetch for about three polls).
 

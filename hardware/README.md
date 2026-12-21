@@ -10,6 +10,12 @@ in the main README before ordering or printing anything.
 | `pcb/fabrication/` | What was sent to JLCPCB on 2026-12-08: the gerber and drill zip, the parts list (`*-jlcpcb-bom.csv`) and the part positions (`*-jlcpcb-cpl.csv`). Kept as a record of that order, not regenerated. |
 | `case/` | OpenSCAD source for the stand (`weatherstand.scad`) and its back (`weatherstand_back.scad`), with the exported `.stl` files so you can print without OpenSCAD. |
 
+## Tools and assembly
+
+KiCad 9 for `pcb/` (earlier versions will not open the files), OpenSCAD for `case/` (optional, since the STLs are
+included), a slicer and printer, and a soldering iron. The BOM and position files cover only the resistors and the
+capacitor, so JLCPCB assembles those; the JST connectors are hand-soldered to keep the cost down.
+
 ## Case
 
 The STL files are exported from the `.scad` files. To rebuild them after editing a design, install

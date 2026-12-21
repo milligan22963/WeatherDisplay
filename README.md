@@ -63,6 +63,21 @@ firmware.)*
 - A Linux computer with `cmake`, `g++`, `python3`, `curl` and [PlatformIO](https://platformio.org)
   (`pipx install platformio`).
 
+### Tools for the hardware side (only if you build the board or case)
+
+The firmware needs none of this; the folder is [hardware/](hardware).
+
+- **[KiCad](https://www.kicad.org) 9** to open or change the adapter board (`hardware/pcb`). Earlier versions
+  will not open the files.
+- **[OpenSCAD](https://openscad.org)** only to change the case; the exported STL files are included, so printing needs just a
+  slicer. `make case` re-exports them.
+- A **3D printer** (PETG, ASA or ABS rather than PLA; see "Building a case") and a **soldering iron** for the
+  connectors.
+- **Connectors are hand-soldered by default.** The fabrication files in `hardware/pcb/fabrication` ask
+  JLCPCB to assemble only the small resistors and the capacitor; the JST connectors (XH, XA and ZH series)
+  are left off to keep the build cost down. Order the bare board with that assembly, then solder the
+  connectors yourself. To have them fitted too, add them to the BOM and position files.
+
 ### Wiring (everything optional)
 
 | Part | Where | Notes |

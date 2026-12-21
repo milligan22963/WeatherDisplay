@@ -126,6 +126,35 @@ int main() {
 
         CHECK(!pickBanner({}).active);
     }
+    // The list behind the bar: everything worth a banner, most urgent first, advisories left out.
+    {
+        std::vector<Alert> v = {alert("Flood Watch"), alert("Rip Current Statement"), alert("Tornado Warning"),
+                                alert("Severe Thunderstorm Watch"), alert("Severe Thunderstorm Warning")};
+        AlertBanner b = pickBanner(v);
+        CHECK(b.text == "TORNADO WARNING +3");  // the statement is not counted
+        CHECK(b.items.size() == 4 && b.hidden == 0);
+        CHECK(b.items[0].text == "Tornado Warning" && b.items[0].warning);
+        CHECK(b.items[1].text == "Severe Thunderstorm Warning" && b.items[1].warning);
+        CHECK(b.items[2].text == "Severe Thunderstorm Watch" && !b.items[2].warning);
+        CHECK(b.items[3].text == "Flood Watch" && !b.items[3].warning);
+
+        // Equal priority keeps the order the NWS sent.
+        v = {alert("Winter Storm Warning"), alert("Winter Storm Warning")};
+        CHECK(pickBanner(v).items.size() == 2);
+
+        // More than fit: the list is capped and says how many were left out; the bar still counts them all.
+        v.assign(kAlertListMax + 3, alert("Flood Watch"));
+        b = pickBanner(v);
+        CHECK((int)b.items.size() == kAlertListMax && b.hidden == 3);
+        CHECK(b.text == "FLOOD WATCH +" + std::to_string(kAlertListMax + 2));
+
+        // A banner differs when only the list behind it changes, so the open list redraws.
+        std::vector<Alert> a1 = {alert("Tornado Warning"), alert("Flood Watch")};
+        std::vector<Alert> a2 = {alert("Tornado Warning"), alert("Winter Storm Watch")};
+        CHECK(pickBanner(a1).text == pickBanner(a2).text && pickBanner(a1) != pickBanner(a2));
+        CHECK(pickBanner(a1) == pickBanner(a1));
+        CHECK(pickBanner({}).items.empty());
+    }
     CHECK(alertPriority(alert("Winter Storm Watch")) > alertPriority(alert("Flood Watch")));
     CHECK(alertPriority(alert("Flood Watch")) > 0);
     CHECK(alertPriority(alert("Tornado Warning")) > alertPriority(alert("Severe Thunderstorm Warning")));

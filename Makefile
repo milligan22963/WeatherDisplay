@@ -53,12 +53,12 @@ preview:
 	cd build/$(HOST_ARCH)/preview && cmake -DWS_UI_PREVIEW=ON -DCMAKE_BUILD_TYPE=Debug $(SRC_DIR)
 	$(MAKE) -C build/$(HOST_ARCH)/preview -j$(CORES) ws-ui-preview
 	build/$(HOST_ARCH)/preview/ws-ui-preview test/fixtures/forecast.json $(SRC_DIR)/assets $(PREVIEW_DIR)
-	for v in daily status-long daily-single storm-longname hourly weekly sun settings about settings-dragged daily-flat daily-outline daily-24h settings-24h storm-soon storm-now hail freezing-rain alert-warning alert-hourly alert-watch alert-flood; do convert $(PREVIEW_DIR)/$$v.ppm $(PREVIEW_DIR)/$$v.png && rm $(PREVIEW_DIR)/$$v.ppm; done
+	for v in daily status-long daily-single storm-longname hourly weekly sun settings about settings-dragged daily-flat daily-outline daily-24h settings-24h storm-soon storm-now hail freezing-rain alert-warning alert-hourly alert-watch alert-flood alert-list alert-list-full; do convert $(PREVIEW_DIR)/$$v.ppm $(PREVIEW_DIR)/$$v.png && rm $(PREVIEW_DIR)/$$v.ppm; done
 
 # README screenshots: the preview renders, copied to docs/images/ (neutral "Home" label).
 screenshots: preview
 	mkdir -p docs/images
-	for v in daily hourly weekly sun settings about alert-warning alert-flood storm-soon daily-flat daily-outline; do cp $(PREVIEW_DIR)/$$v.png docs/images/$$v.png; done
+	for v in daily hourly weekly sun settings about alert-warning alert-flood alert-list storm-soon daily-flat daily-outline; do cp $(PREVIEW_DIR)/$$v.png docs/images/$$v.png; done
 
 # ── ESP32 firmware (PlatformIO; `pipx install platformio`) ──────────────────────
 #   make fw        build firmware

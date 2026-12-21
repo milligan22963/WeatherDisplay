@@ -22,14 +22,27 @@ struct Alert {
     Severity severity = Severity::Unknown;
 };
 
+// One line of the list that opens when the alert bar is tapped.
+struct AlertEntry {
+    std::string text;       // the event as the NWS names it: "Severe Thunderstorm Warning"
+    bool warning = false;   // red; watches are amber
+
+    bool operator==(const AlertEntry& o) const { return text == o.text && warning == o.warning; }
+};
+
+// The most alerts the list shows; the screen has room for this many rows.
+constexpr int kAlertListMax = 6;
+
 // What the screens show: the most urgent alert worth interrupting for.
 struct AlertBanner {
     bool active = false;
     bool warning = false;   // warning (red) as opposed to watch (amber)
     std::string text;       // "SEVERE THUNDERSTORM WARNING", "+1" appended when others are active
+    std::vector<AlertEntry> items;  // every alert worth a banner, most urgent first, at most kAlertListMax
+    int hidden = 0;                 // how many more there were than items holds
 
     bool operator==(const AlertBanner& o) const {
-        return active == o.active && warning == o.warning && text == o.text;
+        return active == o.active && warning == o.warning && text == o.text && items == o.items && hidden == o.hidden;
     }
     bool operator!=(const AlertBanner& o) const { return !(*this == o); }
 };

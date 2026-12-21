@@ -233,11 +233,26 @@ void Ui::buildStormBanner(lv_obj_t* scr) {
 // Full-width bar for an active National Weather Service alert: red for a warning, amber for
 // a watch. It covers the status line and page dots on purpose.
 void Ui::buildAlertBar(lv_obj_t* scr) {
-    const int x = layout::kAlertBarX, y = kScreenH - 36, w = layout::kAlertBarW, h = 30;
-    box(scr, x, y, w, h, alert_.warning ? 0xC62828 : 0xF5A623, LV_OPA_COVER, 15);
-    lv_obj_t* label = text(scr, &lv_font_montserrat_20, alert_.warning ? kWhite : 0x2B1B00, x, y + 4, w,
-                           LV_TEXT_ALIGN_CENTER, alert_.text.c_str());
+    const int x = layout::kAlertBarX, y = layout::kAlertBarY, w = layout::kAlertBarW, h = layout::kAlertBarH;
+    // Unlike box(), the bar stays clickable: a tap opens the list of every active alert.
+    lv_obj_t* bar = lv_obj_create(scr);
+    lv_obj_clear_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_pos(bar, x, y);
+    lv_obj_set_size(bar, w, h);
+    lv_obj_set_style_bg_color(bar, lv_color_hex(alert_.warning ? 0xC62828 : 0xF5A623), 0);
+    lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(bar, 0, 0);
+    lv_obj_set_style_radius(bar, 15, 0);
+    lv_obj_set_style_pad_all(bar, 0, 0);
+    lv_obj_t* label = inert(lv_label_create(bar));
+    lv_label_set_text(label, alert_.text.c_str());
+    lv_obj_set_style_text_font(label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(label, lv_color_hex(alert_.warning ? kWhite : 0x2B1B00), 0);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(label, LV_LABEL_LONG_CLIP);
+    lv_obj_set_width(label, w);
+    lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_add_event_cb(bar, onAlertBar, LV_EVENT_CLICKED, this);
 }
 
 void Ui::buildDaily(lv_obj_t* scr) {
@@ -457,7 +472,7 @@ void Ui::showForecast(const Forecast& f, int64_t nowUtc) {
     nowUtc_ = nowUtc;
     // Rebuild the visible screen in place: its background follows the new condition. While the
     // settings window is open the data waits; closing it rebuilds from the stored forecast.
-    if (!inSettings_) load(views_.current(), LV_SCR_LOAD_ANIM_NONE, 0);
+    if (!inSettings_ && !inAlertList_) load(views_.current(), LV_SCR_LOAD_ANIM_NONE, 0);
 }
 
 void Ui::setClock(int64_t nowUtc) {
@@ -472,6 +487,11 @@ void Ui::setClock(int64_t nowUtc) {
 void Ui::setAlert(const AlertBanner& banner) {
     if (banner == alert_) return;
     alert_ = banner;
+    if (inAlertList_) {
+        if (banner.active) lv_scr_load_anim(buildAlertListScreen(), LV_SCR_LOAD_ANIM_NONE, 0, 0, true);  // the set changed
+        else closeAlertList();                                                                              // all clear
+        return;
+    }
     if (inSettings_) {
         if (banner.active) closeSettings();  // a warning takes the screen
         return;
@@ -528,6 +548,72 @@ void Ui::onRelease(lv_event_t* e) {
     }
     if (std::abs(dx) >= kSwipePx) ui->navigate(dx < 0 ? 1 : -1);   // swipe left = next
     else ui->navigate(p.x < kScreenW / 3 ? -1 : 1);                // tap: left edge back, else next
+}
+
+// ── Alert list ───────────────────────────────────────────────────────────────────────────
+
+void Ui::onAlertBar(lv_event_t* e) {
+    static_cast<Ui*>(lv_event_get_user_data(e))->openAlertList();
+}
+
+void Ui::onAlertListDone(lv_event_t* e) {
+    static_cast<Ui*>(lv_event_get_user_data(e))->closeAlertList();
+}
+
+void Ui::openAlertList() {
+    if (inAlertList_ || inSettings_ || !alert_.active) return;
+    inAlertList_ = true;
+    lv_img_cache_invalidate_src(nullptr);
+    lv_scr_load_anim(buildAlertListScreen(), LV_SCR_LOAD_ANIM_FADE_ON, 150, 0, true);
+    alertListTimer_ = lv_timer_create(alertListTimerThunk, 1000, this);
+}
+
+void Ui::closeAlertList() {
+    if (!inAlertList_) return;
+    inAlertList_ = false;
+    if (alertListTimer_) {
+        lv_timer_del(alertListTimer_);
+        alertListTimer_ = nullptr;
+    }
+    load(views_.current(), LV_SCR_LOAD_ANIM_FADE_ON, 150);
+}
+
+// Like the settings window, nobody leaves this open: it closes after 30 s without a touch.
+void Ui::alertListTimerThunk(lv_timer_t* t) {
+    Ui* ui = static_cast<Ui*>(t->user_data);
+    if (lv_disp_get_inactive_time(nullptr) >= kSettingsIdleMs) ui->closeAlertList();
+}
+
+lv_obj_t* Ui::buildAlertListScreen() {
+    using namespace layout;
+    lv_obj_t* scr = lv_obj_create(nullptr);
+    lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_bg_color(scr, lv_color_hex(kSettingsBg), 0);
+    lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+    w_ = Widgets();  // the old screen's widgets are about to be deleted
+
+    text(scr, &lv_font_montserrat_24, kWhite, 16, 8, 200, LV_TEXT_ALIGN_LEFT, "Alerts");
+    lv_obj_t* done = button(scr, kDoneX, kDoneY, kDoneW, kDoneH, "Done", &lv_font_montserrat_20);
+    lv_obj_add_event_cb(done, onAlertListDone, LV_EVENT_CLICKED, this);
+
+    // A banner built without a list (older callers) still shows its one line.
+    std::vector<AlertEntry> rows = alert_.items;
+    if (rows.empty()) rows.push_back({alert_.text, alert_.warning});
+    int y = kAlertRowY;
+    for (const AlertEntry& r : rows) {
+        box(scr, 16, y, kScreenW - 32, kAlertRowH, 0x1F3044, LV_OPA_COVER, 8);  // a quiet panel: these rows are not buttons
+        box(scr, 16, y, 10, kAlertRowH, r.warning ? 0xC62828 : 0xF5A623, LV_OPA_COVER, 5);
+        lv_obj_t* l = text(scr, &lv_font_montserrat_20, kWhite, 38, y + 7, kScreenW - 32 - 34, LV_TEXT_ALIGN_LEFT,
+                           r.text.c_str());
+        lv_label_set_long_mode(l, LV_LABEL_LONG_CLIP);  // a long event name must not wrap into the next row
+        y += kAlertRowStep;
+    }
+    if (alert_.hidden > 0) {
+        char more[24];
+        snprintf(more, sizeof(more), "+%d more", alert_.hidden);
+        text(scr, &lv_font_montserrat_16, kDim, 16, y + 2, 200, LV_TEXT_ALIGN_LEFT, more);
+    }
+    return scr;
 }
 
 // ── Settings window ──────────────────────────────────────────────────────────────────────

@@ -202,6 +202,78 @@ int main(int argc, char** argv) {
     ui.setAlert(ws::AlertBanner());  // cleared again for the navigation checks
     pump(100);
 
+    // Tapping the alert bar opens the list of every active alert; Done, 30 s, or all-clear closes it.
+    {
+        using namespace ws::layout;
+        auto entry = [](const char* t, bool w) {
+            ws::AlertEntry e;
+            e.text = t;
+            e.warning = w;
+            return e;
+        };
+        ws::AlertBanner many;
+        many.active = many.warning = true;
+        many.text = "TORNADO WARNING +3";
+        many.items = {entry("Tornado Warning", true), entry("Severe Thunderstorm Warning", true),
+                      entry("Severe Thunderstorm Watch", false), entry("Flood Watch", false)};
+        ui.setAlert(many);
+        pump(100);
+        const int barX = kAlertBarX + kAlertBarW / 2, barY = kAlertBarY + kAlertBarH / 2;
+        tap(barX, barY);
+        EXPECT(ui.inAlertList());
+        EXPECT(ui.view() == ws::View::Daily);  // the tap did not also turn the page
+        writePpm(out + "/alert-list.ppm");
+
+        ui.showForecast(f, f.time);  // a refresh must not pull the list away
+        pump(100);
+        EXPECT(ui.inAlertList());
+
+        many.items.push_back(entry("Winter Storm Watch", false));  // the set changes while it is open
+        many.text = "TORNADO WARNING +4";
+        ui.setAlert(many);
+        pump(100);
+        EXPECT(ui.inAlertList());
+
+        tap(kDoneX + kDoneW / 2, kDoneY + kDoneH / 2);
+        EXPECT(!ui.inAlertList());
+
+        tap(barX, barY);
+        EXPECT(ui.inAlertList());
+        pump(29000);
+        EXPECT(ui.inAlertList());
+        pump(3000);
+        EXPECT(!ui.inAlertList());  // 30 s untouched
+
+        tap(barX, barY);
+        EXPECT(ui.inAlertList());
+        ui.setAlert(ws::AlertBanner());  // all clear while reading it
+        pump(400);
+        EXPECT(!ui.inAlertList());
+
+        many.items.assign(6, entry("Severe Thunderstorm Watch", false));  // a full list, with some left out
+        many.hidden = 4;
+        many.text = "SEVERE THUNDERSTORM WATCH +9";
+        many.warning = false;
+        ui.setAlert(many);
+        pump(100);
+        tap(barX, barY);
+        writePpm(out + "/alert-list-full.ppm");
+        tap(kDoneX + kDoneW / 2, kDoneY + kDoneH / 2);
+        EXPECT(!ui.inAlertList());
+
+        // The settings window and the list never open over each other.
+        ui.openSettings();
+        pump(400);
+        ui.openAlertList();
+        EXPECT(!ui.inAlertList());
+        ui.closeSettings();
+        pump(400);
+        ui.setAlert(ws::AlertBanner());
+        pump(100);
+        ui.openAlertList();  // nothing to list
+        EXPECT(!ui.inAlertList());
+    }
+
     // Navigation through the real input path. Views wrap, and a swipe left means "next".
     ui.setView(ws::View::Daily, false);
     pump(100);

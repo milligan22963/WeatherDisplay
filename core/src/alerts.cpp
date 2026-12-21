@@ -32,26 +32,32 @@ int alertPriority(const Alert& a) {
     return 0;
 }
 
-AlertBanner pickBanner(const std::vector<Alert>& alerts) {
-    const Alert* best = nullptr;
-    int bestPriority = 0, count = 0;
-    for (const Alert& a : alerts) {
-        int p = alertPriority(a);
-        if (p == 0) continue;
-        count++;
-        if (p > bestPriority) {
-            best = &a;
-            bestPriority = p;
-        }
-    }
-    AlertBanner b;
-    if (!best) return b;
+static bool isWarning(const Alert& a) {
+    bool endsInWarning = a.event.size() >= 7 && a.event.compare(a.event.size() - 7, 7, "Warning") == 0;
+    return endsInWarning || a.severity == Severity::Extreme;
+}
 
+AlertBanner pickBanner(const std::vector<Alert>& alerts) {
+    std::vector<const Alert*> worth;
+    for (const Alert& a : alerts)
+        if (alertPriority(a) > 0) worth.push_back(&a);
+    AlertBanner b;
+    if (worth.empty()) return b;
+
+    // Most urgent first; equal priorities keep the order the NWS sent them in.
+    std::stable_sort(worth.begin(), worth.end(),
+                     [](const Alert* x, const Alert* y) { return alertPriority(*x) > alertPriority(*y); });
+
+    const Alert& best = *worth.front();
     b.active = true;
-    bool endsInWarning = best->event.size() >= 7 && best->event.compare(best->event.size() - 7, 7, "Warning") == 0;
-    b.warning = endsInWarning || best->severity == Severity::Extreme;
-    for (char ch : best->event) b.text += (char)std::toupper((unsigned char)ch);
-    if (count > 1) b.text += " +" + std::to_string(count - 1);
+    b.warning = isWarning(best);
+    for (char ch : best.event) b.text += (char)std::toupper((unsigned char)ch);
+    if (worth.size() > 1) b.text += " +" + std::to_string(worth.size() - 1);
+    for (const Alert* a : worth) {
+        if ((int)b.items.size() == kAlertListMax) break;
+        b.items.push_back({a->event, isWarning(*a)});
+    }
+    b.hidden = (int)(worth.size() - b.items.size());
     return b;
 }
 

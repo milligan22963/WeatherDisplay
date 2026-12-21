@@ -142,6 +142,10 @@ that already exists before writing a new one; check what a screenshot actually d
   for a new warning, and not during the night hours (`shouldBeep`, core). Watches never beep. Nothing plays at
   boot; switching sound on in Settings plays a short chirp. The bar stops short of the gear (`kAlertBarW`) so
   settings stay reachable during a day-long watch.
+- Tapping the alert bar opens a list of every alert worth a banner (`AlertBanner::items`, most urgent first, capped at
+  `kAlertListMax` = 6 with `hidden` counting the rest; built by `pickBanner`). It is a screen of its own like Settings
+  (one screen at a time, no PSRAM), closes on Done, after 30 s untouched or when the alerts clear, and redraws when the
+  set changes. Never open together with Settings. Road alerts (road-alerts.md) are meant to add their items to it. GitHub #3.
 
 ### Sensors, battery and pins
 - Pins (from the board's schematic, in `firmware/pins.h`): I2C is header P4 (pin 1 3V3, 2 SDA = IO32, 3 SCL = IO25,

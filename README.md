@@ -47,6 +47,8 @@ firmware.)*
   every 30 s and shown on **About**, with an estimate of the charge and whether the cell is charging or
   discharging; a discharging cell below 3.75 V shows "Low battery". **Read [Battery backup](#battery-backup-read-this-first)
   before connecting one.**
+- **Several alerts:** the bar shows the most urgent one with `+N` for the rest. Tap the bar to see them all
+  (up to six, red for warnings and amber for watches); Done, 30 seconds untouched, or the alerts clearing closes the list.
 - **Optional alert tone** through the board's speaker amplifier: a warning (the red bar) beeps, a watch
   does not, and nothing beeps during your night hours (the screen still lights up). Switching alert sound on in the settings plays a short chirp so you can check the speaker;
   nothing plays at boot.

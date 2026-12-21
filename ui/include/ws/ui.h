@@ -32,6 +32,10 @@ constexpr int kGearY = kScreenH - 42;
 // The NWS bar runs from the left margin to just short of the gear, so settings stay reachable while an alert is up
 // (a Flood Watch can last a day).
 constexpr int kAlertBarX = 8, kAlertBarW = kGearX - 6 - kAlertBarX;
+constexpr int kAlertBarY = kScreenH - 36, kAlertBarH = 30;  // a tap on it opens the list of active alerts
+
+// The alert list: a title row with Done (same place as in settings), then one row per alert.
+constexpr int kAlertRowY = 52, kAlertRowH = 36, kAlertRowStep = 40;
 
 // Settings screen: seven rows, 32 px high (resistive touch wants big targets).
 constexpr int kRowH = 32;
@@ -98,6 +102,11 @@ public:
     void openAbout();
     void closeAbout();
     bool inAbout() const { return inAbout_; }
+    // The list of every active alert, opened by tapping the alert bar. Done or 30 s untouched closes it, and it
+    // closes by itself when the alerts clear; a changed set of alerts redraws it.
+    void openAlertList();
+    void closeAlertList();
+    bool inAlertList() const { return inAlertList_; }
     void redraw();  // repaint the active screen, e.g. after something drew over it directly
 
     // Where an icon is read from: the chosen set's folder, or the classic set's if the chosen one
@@ -138,6 +147,10 @@ private:
 
     lv_obj_t* buildSettingsScreen();
     lv_obj_t* buildAboutScreen();
+    lv_obj_t* buildAlertListScreen();
+    static void onAlertBar(lv_event_t* e);
+    static void onAlertListDone(lv_event_t* e);
+    static void alertListTimerThunk(lv_timer_t* t);
     void buildGear(lv_obj_t* scr);
     void refreshSettingsLabels();
     void onSettingsEvent(lv_event_t* e);
@@ -187,6 +200,8 @@ private:
     bool inSettings_ = false;
     bool inAbout_ = false;  // a sub-screen of settings: inSettings_ stays true
     lv_timer_t* settingsTimer_ = nullptr;
+    bool inAlertList_ = false;
+    lv_timer_t* alertListTimer_ = nullptr;
 };
 
 }  // namespace ws

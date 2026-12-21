@@ -25,7 +25,8 @@ the main screen) and #2 (hot-case warning from the SHT31); both wait on the fina
   are `assets/icons/<set>/<name>-{96,48,32}.png`, 12 names that come from `describeCode()` (`freezing-rain` for WMO
   56/57/66/67, `hail` for 96/99); any set may replace a file with its own art of the same name and size.
 - `hardware/` the adapter board (`pcb/`, KiCad; `pcb/fabrication/` is what was ordered from JLCPCB on 2026-12-08, a
-  record, not regenerated) and the case (`case/`, OpenSCAD plus exported STLs; `make case` re-exports). No `.3mf`
+  record, not regenerated) and the case (`case/`, OpenSCAD plus exported STLs; `make case` re-exports). CC BY-SA 4.0
+  (`hardware/LICENSE`), the rest MIT. No `.3mf`
   files (they carry an account id). Freenove's schematic and footprints stay out.
 - `test/` host unit tests; `test/fixtures/` are real responses (New York, Florida alerts, Springfield geocoding).
 - `weather.example.json` is what users copy and `docs/configuration.md` lists every key; a test fails if the
@@ -163,7 +164,7 @@ that already exists before writing a new one; check what a screenshot actually d
   into IO39 it would give an instant "on USB" input. Not built.
 
 ### Licensing and the public repo
-- MIT. `THIRD_PARTY_NOTICES.md` lists every dependency and service with its terms (Font Awesome Free via LVGL's
+- MIT (code, icons; `hardware/` is CC BY-SA 4.0). `THIRD_PARTY_NOTICES.md` lists every dependency and service with its terms (Font Awesome Free via LVGL's
   symbol font, Montserrat OFL, LodePNG zlib, the LGPL Arduino core, Open-Meteo CC BY 4.0, NWS). Keep dependencies and
   assets MIT-compatible. **Freenove's sample code is CC BY-NC-SA: never copy it in**; hardware facts (pins) are fine.
 - ArduinoJson is vendored in `third-party/ArduinoJson` (7.4.2); it parses numbers at float precision, so compare with

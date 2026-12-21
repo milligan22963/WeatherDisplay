@@ -240,4 +240,5 @@ Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0); warnings f
 others, listed with their licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The
 Freenove sample code was deliberately not used; this project is not affiliated with Freenove.
 
-The code and the icon artwork are released under the [MIT licence](LICENSE).
+The code and the icon artwork are released under the [MIT licence](LICENSE). The hardware (the board and
+the case, in [hardware/](hardware)) is released under [CC BY-SA 4.0](hardware/LICENSE).

@@ -25,5 +25,8 @@ footprint cache, `report.txt`) are ignored too.
 
 ## Licence
 
-Until a separate hardware licence is chosen, the repository's [MIT licence](../LICENSE) applies. The board
-uses footprints from KiCad's standard libraries; see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+Everything in this folder (the board, the case and the fabrication files) is released under
+[Creative Commons Attribution-ShareAlike 4.0](LICENSE) (CC BY-SA 4.0): you may build, sell and modify it,
+giving credit, and share your changes under the same terms. The firmware and tools outside this folder stay
+MIT. The board uses footprints from KiCad's standard libraries, which place no conditions on the design;
+see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

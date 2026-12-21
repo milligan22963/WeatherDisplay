@@ -9,7 +9,8 @@ user-facing description; this file holds what you need to change the code safely
 
 Confirmed on the real board: everything in the README except the items below. **Not yet seen:** a live NWS
 *warning* (red bar and its beep; a Flood Watch has been seen), the battery monitor with a real cell, and
-`prepare_sd.py`'s real format path (verified by dry run only). Open ideas are GitHub issues #1 (battery symbol on
+`prepare_sd.py`'s real format path (verified by dry run only). Stability: one run lasted 13.9 days (uptime
+1,197,627 s on 2026-12-21, no restart; largest free block steady at 110,580, free heap about 170K). Open ideas are GitHub issues #1 (battery symbol on
 the main screen) and #2 (hot-case warning from the SHT31); both wait on the final adapter board and case.
 
 ## Layout

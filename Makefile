@@ -13,7 +13,7 @@ CLEAN_AREAS     := $(addprefix clean/, $(BUILD_TYPES))
 cmake_buildtype_debug   := Debug
 cmake_buildtype_release := Release
 
-.PHONY: all debug release tool test test-tools screenshots clean fw flash monitor monitor-log fw-debug flash-debug preview $(CLEAN_AREAS)
+.PHONY: all debug release tool test test-tools feed-sample screenshots clean fw flash monitor monitor-log fw-debug flash-debug preview $(CLEAN_AREAS)
 
 all: debug
 
@@ -38,6 +38,7 @@ test-tools:
 	python3 -m unittest discover -s tools/prepare-sd -p 'test_*.py'
 	python3 -m unittest discover -s tools/ws-config -p 'test_*.py'
 	python3 -m unittest discover -s tools/serial-log -p 'test_*.py'
+	python3 -m unittest discover -s tools/feed-sample -p 'test_*.py'
 
 tool: release
 
@@ -88,6 +89,11 @@ monitor:
 # that refuse the TIOCSTI ioctl. Port: PORT, else /dev/weatherscreen if the udev rule is installed (even while the
 # board is unplugged), else the first by-id name, else /dev/ttyUSB0.
 LOG_PORT = $(or $(PORT),$(if $(wildcard /etc/udev/rules.d/99-weatherscreen.rules),/dev/weatherscreen),$(firstword $(wildcard /dev/serial/by-id/*)),/dev/ttyUSB0)
+
+# Samples VDOT's 511 incident feed into build/feed-samples/ (only what changes) to learn what real road closures
+# look like; see road-alerts.md. Ctrl+C quits.
+feed-sample:
+	python3 tools/feed-sample/feed_sample.py
 
 monitor-log:
 	@mkdir -p build/logs
